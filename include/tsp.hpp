@@ -50,6 +50,6 @@ namespace tsp
         /// @brief Solve the TSP problem
         /// @param max_value Maximum value of the path
         /// @return The length of the shortest path
-        Solution Solve(double max_value) noexcept { return Solution(1, {1, 2, 3, 4, 5}); }
+        Solution Solve(double max_value) noexcept;
     };
 } // namespace tsp
