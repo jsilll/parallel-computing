@@ -1,50 +1,59 @@
-# Add CC and CFLAGS to the environment variables
-CC = g++	
-CFLAGS = -std=c++20 -O3	
+# Compiler
+CC = g++
+# CC = clang++
 
-MAIN = main.cpp
+# Compiler flags
+CFLAGS = -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -Wshadow
+
+# Include Directories
 INCLUDES = -I./include
 
-EXEC_TSP = tsp
-EXEC_OMP = omp
-EXEC_MPI = mpi_exec
+# Main file
+MAIN = main.cpp
 
-all: $(EXEC_TSP)
+# Executables
+EXEC_SERIAL = tsp_serial
+EXEC_OMP = tsp_omp
+EXEC_MPI = tsp_mpi
+
+# Source files
+SRCS_TSP = $(wildcard serial/*.cpp)
+SRCS_OMP = $(wildcard openmp/*.cpp)
+SRCS_MPI = $(wildcard mpi/*.cpp)
+
+# Object files
+OBJS_TSP = $(patsubst %.cpp, %.o, $(SRCS_TSP))
+OBJS_OMP = $(patsubst %.cpp, %.o, $(SRCS_OMP))
+OBJS_MPI = $(patsubst %.cpp, %.o, $(SRCS_MPI))
+
+# Default target
+EXEC = tsp
+
+# Target (uncomment to switch between serial, openMP and MPI versions)
+all: $(EXEC_SERIAL)
 # all: $(EXEC_OMP)
 # all: $(EXEC_MPI)
 
-SRCS_TSP = $(wildcard serial/*.cpp)
-# compile all .cpp in serial directory into .o files and link them with INCLUDES
-OBJS_TSP = $(SRCS_TSP:.cpp=.o)
-# create the .o files
+# Serial
+$(EXEC_SERIAL): $(OBJS_TSP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_SERIAL) $(MAIN) $(SRCS_TSP)
+	cp $(EXEC_SERIAL) tsp
 $(OBJS_TSP): $(SRCS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
-# create the executable with include directory
-$(EXEC_TSP): $(OBJS_TSP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_TSP) $(MAIN) $(SRCS_TSP)
 
-# create the executable with include directory
-# grab all .cpp in the directory serial
-SRCS_OMP = $(wildcard openMP/*.cpp)
-# compile all .cpp in serial directory into .o files and link them with INCLUDES
-OBJS_OMP = $(SRCS_OMP:.cpp=.o)
-# create the .o files
+# OpenMP
+$(EXEC_OMP): $(OBJS_OMP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_OMP) $(MAIN) $(SRCS_OMP)
+	cp $(EXEC_OMP) tsp
 $(OBJS_OMP): $(SRCS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
-# tsp is the name of the executable
-$(EXEC_OMP): $(OBJS_OMP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_OMP) $(MAIN) $(SRCS_OMP) ; mv $(EXEC_OMP) tsp
 
-# grab all .cpp in the directory serial
-SRCS_MPI = $(wildcard MPI/*.cpp)
-# compile all .cpp in serial directory into .o files and link them with INCLUDES
-OBJS_MPI = $(SRCS_MPI:.cpp=.o)
-# create the .o files
+# MPI
+$(EXEC_MPI): $(OBJS_MPI)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_MPI) $(MAIN) $(SRCS_MPI)
+	cp $(EXEC_MPI) tsp
 $(OBJS_MPI): $(SRCS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
-# tsp is the name of the executable
-$(EXEC_MPI): $(OBJS_MPI)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_MPI) $(MAIN) $(SRCS_MPI) ; mv $(EXEC_MPI) tsp
 
 clean:
-	rm -rf *.o *.out tsp serial/*.o openMP/*.o MPI/*.o
+	-@rm *.o *.out $(EXEC) $(EXEC_SERIAL) $(EXEC_OMP) $(EXEC_MPI) serial/*.o openmp/*.o mpi/*.o 2>/dev/null || true

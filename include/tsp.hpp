@@ -1,90 +1,87 @@
 #pragma once
 
-#include <vector>
 #include <cstdint>
 #include <iostream>
+#include <limits>
+#include <vector>
 
-namespace tsp
+namespace tsp {
+/// @brief Type to represent a node id
+typedef std::size_t NodeId;
+
+/// @brief Structure to represent an edge
+struct Edge
 {
-    typedef std::uint32_t NodeId;
+  /// @brief Node to which the edge is connected
+  NodeId to;
+  /// @brief Weight of the edge
+  double weight;
 
-    /// @brief Structure to represent an edge
-    struct Edge
-    {
-        /// @brief Node to which the edge is connected
-        NodeId to;
-        /// @brief Weight of the edge
-        double cost;
+  /// @brief Constructor for the Edge structure
+  /// @param t Node to which the edge is connected
+  /// @param c Weight of the edge
+  Edge(NodeId t, double w) noexcept : to(t), weight(w) {}
+};
 
-        /// @brief Constructor for the Edge structure
-        /// @param to Node to which the edge is connected
-        /// @param weight Weight of the edge
-        Edge(std::uint32_t to, double cost) noexcept : to(to), cost(cost) {}
-    };
+/// @brief Structure to represent a solution
+struct Solution
+{
+  /// @brief Cost of the path
+  double weight;
+  /// @brief The optimal path
+  std::vector<NodeId> path;
 
-    /// @brief Structure to represent a solution
-    struct Solution
-    {
-        /// @brief Cost of the path
-        double cost;
-        /// @brief Path
-        std::vector<NodeId> path;
+  /// @brief Constructor for the Solution structure
+  /// @param cost Cost of the path
+  /// @param path Path
+  Solution(double w, std::vector<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
+};
 
-        /// @brief Constructor for the Solution structure
-        /// @param cost Cost of the path
-        /// @param path Path
-        Solution(double cost, std::vector<NodeId> &&path) noexcept : cost(cost), path(std::move(path)) {}
-    };
+/// @brief Class to solve the TSP problem
+class Solver
+{
+private:
+  /// @brief Initial lower bound
+  double _lower_bound{ 0 };
+  /// @brief Graph representation
+  std::vector<std::vector<Edge>> _graph;
+  /// @brief Vector of minimum edges
+  std::vector<std::pair<double, double>> _mins;
 
-    /// @brief Class to solve the TSP problem
-    class Solver
-    {
-    private:
-        /// @brief Graph representation
-        std::vector<std::vector<Edge>> _g;
-        std::vector<std::pair<double,double>> mins;
-        double initial_lower_bound;
+public:
+  /// @brief Constructor for the TSPSolver class
+  /// @param g Graph representation
+  explicit Solver(std::vector<std::vector<Edge>> &&g) noexcept : _graph(std::move(g)), _mins(_graph.size())
+  {
+    // Compute the lower bound
+    for (std::size_t i = 0; i < _graph.size(); ++i) {
+      double min = std::numeric_limits<double>::max();
+      double second_min = std::numeric_limits<double>::max();
 
-    public:
-        /// @brief Constructor for the TSPSolver class
-        /// @param g Graph representation
-        Solver(std::vector<std::vector<Edge>> &&g) noexcept : _g(std::move(g)), mins(_g.size()) {
-            //iterate through all nodes
-            double sum = 0;
-
-            // print graph
-            for (std::size_t i = 0; i < _g.size(); ++i) {
-                std::cout << "Node: " << i << std::endl;
-                for (std::size_t j = 0; j < _g[i].size(); ++j) {
-                    std::cout << "To: " << _g[i][j].to << " Cost: " << _g[i][j].cost << std::endl;
-                }
-            }
-            for (std::size_t i = 0; i < _g.size(); ++i) {
-                double min =10000 ;
-                double second_min = 1000;
-                //iterate through all edges
-                for (std::size_t j = 0; j < _g[i].size(); ++j) {
-                    std::cout << "Cost: " << _g[i][j].cost << std::endl;
-                    if (_g[i][j].cost < min) {
-                        second_min = min;
-                        min = _g[i][j].cost;
-                    }
-                    else if (_g[i][j].cost < second_min) {
-                        second_min = _g[i][j].cost;
-                    }
-                }
-                sum += min + second_min;
-                mins[i] = std::make_pair(min, second_min);
-                std::cout << "Min: " << min << " Second Min: " << second_min << std::endl;
-            }
-
-            initial_lower_bound = sum / 2;
-            std::cout << "Lower Bound" << this->initial_lower_bound << std::endl;
+      // Find the minimum and second minimum edge for each node
+      for (auto &j : _graph[i]) {
+        if (j.weight < min) {
+          second_min = min;
+          min = j.weight;
+        } else if (j.weight < second_min) {
+          second_min = j.weight;
         }
+      }
 
-        /// @brief Solve the TSP problem
-        /// @param max_value Maximum value of the path
-        /// @return The length of the shortest path
-        Solution Solve(double max_value) noexcept;
-    };
-} // namespace tsp
+      // Store the minimum and second minimum
+      _mins[i] = { min, second_min };
+
+      // Add the minimum and second minimum to the lower bound
+      _lower_bound += min + second_min;
+    }
+
+    // Divide the lower bound by two because we add each edge twice
+    _lower_bound /= 2;
+  }
+
+  /// @brief Solve the TSP problem
+  /// @param max_value Maximum value of the path
+  /// @return The length of the shortest path
+  [[nodiscard]] Solution Solve(double max_value) const noexcept;
+};
+}// namespace tsp
