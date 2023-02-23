@@ -11,7 +11,7 @@ make tsp_serial
 ```
 or
 ```bash
-make tsp_openmp
+make tsp_omp
 ```
 or 
 ```bash

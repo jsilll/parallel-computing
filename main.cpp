@@ -16,7 +16,7 @@ std::vector<std::vector<tsp::Edge>> ParseInput(std::ifstream &f)
   std::vector<std::vector<tsp::Edge>> g(vertices);
   for (std::size_t i = 0; i < edges; ++i) {
     double weight;
-    std::uint32_t from, to;
+    std::size_t from, to;
     f >> from >> to >> weight;
     g[from].emplace_back(to, weight);
     g[to].emplace_back(from, weight);
