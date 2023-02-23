@@ -17,12 +17,14 @@ std::vector<std::vector<tsp::Edge>> ParseInput(std::ifstream &f)
     f >> vertices >> edges;
 
     // Create the graph
-    std::vector<std::vector<tsp::Edge>> g(vertices, std::vector<tsp::Edge>());
-    for (int i = 0; i < vertices; ++i)
+    std::vector<std::vector<tsp::Edge>> g(vertices);
+    for (int i = 0; i < edges; ++i)
     {
-        uint32_t from, to, weight;
+        uint32_t from, to;
+        double weight;
         f >> from >> to >> weight;
         g[from].push_back(tsp::Edge(to, weight));
+        g[to].push_back(tsp::Edge(from, weight));
     }
 
     // Return the graph with move semantics

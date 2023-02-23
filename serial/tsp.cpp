@@ -1,4 +1,5 @@
 #include <tsp.hpp>
+#include <queue.hpp>
 
 tsp::Solution tsp::Solver::Solve(double max_value) noexcept
 {
