@@ -19,9 +19,15 @@ struct Edge
 
   /// @brief Constructor for the Edge structure
   /// @param t Node to which the edge is connected
-  /// @param c Weight of the edge
+  /// @param w Weight of the edge
   Edge(NodeId t, double w) noexcept : to(t), weight(w) {}
 };
+
+/// @brief Type to represent an adjacency list
+typedef std::vector<std::vector<Edge>> AdjacencyList;
+
+/// @brief Type to represent a graph matrix
+typedef std::vector<std::vector<double>> GraphMatrix;
 
 /// @brief Structure to represent a solution
 struct Solution
@@ -32,8 +38,8 @@ struct Solution
   std::vector<NodeId> path;
 
   /// @brief Constructor for the Solution structure
-  /// @param cost Cost of the path
-  /// @param path Path
+  /// @param w Weight of the path
+  /// @param p Path
   Solution(double w, std::vector<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
 };
 
@@ -41,25 +47,59 @@ struct Solution
 class Solver
 {
 private:
+  /// @brief Structure to represent an entry in the queue
+  struct QueueEntry
+  {
+    /// @brief Lower bound of the path
+    double bound;
+    /// @brief Cost of the path
+    double weight;
+    /// @brief The path
+    std::vector<NodeId> path;
+
+    /// @brief Constructor for the QueueEntry structure
+    /// @param b Lower bound of the path
+    /// @param w Cost of the path
+    /// @param p Path
+    QueueEntry(double b, double w, std::vector<NodeId> &&p) noexcept
+      : bound(b), weight(w), path(std::move(p))
+    {}
+
+    /// @brief Overload of the operator< to compare two QueueEntry structures
+    /// @param other The other QueueEntry structure
+    /// @return True if the current structure is less than the other one, false otherwise
+    bool operator<(const QueueEntry &other) const noexcept { return bound > other.bound; }
+  };
+
+  /// @brief Adjacency list representation
+  AdjacencyList _adj;
+  /// @brief Graph representation
+  GraphMatrix _matrix;
+
   /// @brief Initial lower bound
   double _lower_bound{ 0 };
-  /// @brief Graph representation
-  std::vector<std::vector<Edge>> _graph;
   /// @brief Vector of minimum edges
   std::vector<std::pair<double, double>> _mins;
 
 public:
   /// @brief Constructor for the TSPSolver class
   /// @param g Graph representation
-  explicit Solver(std::vector<std::vector<Edge>> &&g) noexcept : _graph(std::move(g)), _mins(_graph.size())
+  explicit Solver(AdjacencyList &&adj) noexcept
+    : _adj(std::move(adj)), _matrix(adj.size(), std::vector<double>(adj.size(), std::numeric_limits<double>::max())),
+      _mins(_matrix.size())
   {
+    // Fill the matrix
+    for (std::size_t i = 0; i < _matrix.size(); ++i) {
+      for (auto &j : _adj[i]) { _matrix[i][j.to] = j.weight; }
+    }
+
     // Compute the lower bound
-    for (std::size_t i = 0; i < _graph.size(); ++i) {
+    for (std::size_t i = 0; i < _matrix.size(); ++i) {
       double min = std::numeric_limits<double>::max();
       double second_min = std::numeric_limits<double>::max();
 
       // Find the minimum and second minimum edge for each node
-      for (auto &j : _graph[i]) {
+      for (auto &j : _adj[i]) {
         if (j.weight < min) {
           second_min = min;
           min = j.weight;

@@ -57,7 +57,7 @@ int main(int argc, char *argv[])
   f.close();
 
   // Initialize the solver
-  tsp::Solver solver(std::move(g));
+  const auto solver = tsp::Solver(std::move(g));
 
   // Solve the problem
   const auto solution = solver.Solve(max_value);
