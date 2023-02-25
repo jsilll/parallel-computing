@@ -28,7 +28,7 @@ tsp::Solver ParseInput(std::ifstream &file)
   return solver;
 }
 
-int main(int argc, char *argv[])
+int main(const int argc, const char *argv[])
 {
   // Check the number of arguments
   if (argc < 3) {

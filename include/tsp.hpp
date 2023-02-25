@@ -76,7 +76,7 @@ private:
     /// @brief Overload of the operator< to compare two QueueEntry structures
     /// @param other The other QueueEntry structure
     /// @return True if the bound of this structure is less than the bound of the other structure
-    [[nodiscard]] constexpr bool operator<(const QueueEntry &other) const noexcept
+    [[nodiscard]] constexpr auto operator<(const QueueEntry &other) const noexcept
     {
       if (bound == other.bound) {
         return path.back() < other.path.back();
@@ -88,7 +88,7 @@ private:
     /// @brief Overload of the operator> to compare two QueueEntry structures
     /// @param other The other QueueEntry structure
     /// @return True if the bound of this structure is greater than the bound of the other structure
-    [[nodiscard]] constexpr bool operator>(const QueueEntry &other) const noexcept
+    [[nodiscard]] constexpr auto operator>(const QueueEntry &other) const noexcept
     {
       if (bound == other.bound) {
         return path.back() > other.path.back();
@@ -102,10 +102,10 @@ private:
   /// @param f First node
   /// @param t Second node
   /// @return The average cost of the edge between the two nodes
-  [[nodiscard]] constexpr double AvgCost(const NodeId f, const NodeId t) const noexcept
+  [[nodiscard]] constexpr auto AvgCost(const NodeId f, const NodeId t) const noexcept
   {
-    double cf = _matrix[f][t] >= _mins[f].second ? _mins[f].second : _mins[f].first;
-    double ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;
+    const auto cf = _matrix[f][t] >= _mins[f].second ? _mins[f].second : _mins[f].first;
+    const auto ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;
     return (cf + ct) / 2;
   }
 
