@@ -41,10 +41,10 @@ The output file will be a text file with the following format:
 ```
 
 ## Benchmarks (TODO)
-| Input File                 | Serial   | OpenMP   | MPI      |
-|----------------------------|----------|----------|----------|
-| [input_1.txt](input_1.txt) | 0.000000 | 0.000000 | 0.000000 |
-| [input_2.txt](input_2.txt) | 0.000000 | 0.000000 | 0.000000 |
-| [input_3.txt](input_3.txt) | 0.000000 | 0.000000 | 0.000000 |
-| [input_4.txt](input_4.txt) | 0.000000 | 0.000000 | 0.000000 |
-| [input_5.txt](input_5.txt) | 0.000000 | 0.000000 | 0.000000 |
+|         Input File         |  [Serial](serial)  |  [OpenMP](openmp)  | [MPI](mpi) |
+|----------------------------|--------------------|--------------------|------------|
+| [input_1.txt](input_1.txt) |      0.000000      |      0.000000      |  0.000000  |
+| [input_2.txt](input_2.txt) |      0.000000      |      0.000000      |  0.000000  |
+| [input_3.txt](input_3.txt) |      0.000000      |      0.000000      |  0.000000  |
+| [input_4.txt](input_4.txt) |      0.000000      |      0.000000      |  0.000000  |
+| [input_5.txt](input_5.txt) |      0.000000      |      0.000000      |  0.000000  |
