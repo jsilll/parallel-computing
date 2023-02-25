@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
-#include <iostream>
 #include <limits>
+#include <list>
+#include <unordered_set>
 #include <vector>
+#include <iostream>
 
 namespace tsp {
 /// @brief Type to represent a node id
@@ -35,12 +37,12 @@ struct Solution
   /// @brief Cost of the path
   double weight;
   /// @brief The optimal path
-  std::vector<NodeId> path;
+  std::list<NodeId> path;
 
   /// @brief Constructor for the Solution structure
   /// @param w Weight of the path
   /// @param p Path
-  Solution(double w, std::vector<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
+  Solution(double w, std::list<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
 };
 
 /// @brief Class to solve the TSP problem
@@ -51,24 +53,38 @@ private:
   struct QueueEntry
   {
     /// @brief Lower bound of the path
-    double bound;
+    double bound{};
     /// @brief Cost of the path
-    double weight;
+    double weight{};
     /// @brief The path
-    std::vector<NodeId> path;
+    std::list<NodeId> path{};
+    /// @brief Set of visited nodes
+    std::unordered_set<NodeId> visited{};
 
-    /// @brief Constructor for the QueueEntry structure
+    /// @brief Default constructor for the QueueEntry structure
+    QueueEntry() noexcept = default;
+
+    /// @brief Constructor for the QueueEntry structure using a path
     /// @param b Lower bound of the path
     /// @param w Cost of the path
     /// @param p Path
-    QueueEntry(double b, double w, std::vector<NodeId> &&p) noexcept
-      : bound(b), weight(w), path(std::move(p))
+    QueueEntry(double b, double w, std::list<NodeId> &&p) noexcept
+      : bound(b), weight(w), path(std::move(p)), visited(p.begin(), p.end())
     {}
 
-    /// @brief Overload of the operator< to compare two QueueEntry structures
+    /// @brief Constructor for the QueueEntry structure using a path and a set of visited nodes
+    /// @param b Lower bound of the path
+    /// @param w Cost of the path
+    /// @param p Path
+    /// @param v Set of visited nodes
+    QueueEntry(double b, double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
+      : bound(b), weight(w), path(std::move(p)), visited(std::move(v))
+    {}
+
+    /// @brief Compare two QueueEntry structures
     /// @param other The other QueueEntry structure
-    /// @return True if the current structure is less than the other one, false otherwise
-    bool operator<(const QueueEntry &other) const noexcept { return bound > other.bound; }
+    /// @return The result of the comparison
+    std::partial_ordering operator<=>(const QueueEntry &other) const noexcept { return bound <=> other.bound; }
   };
 
   /// @brief Adjacency list representation
@@ -85,7 +101,7 @@ public:
   /// @brief Constructor for the TSPSolver class
   /// @param g Graph representation
   explicit Solver(AdjacencyList &&adj) noexcept
-    : _adj(std::move(adj)), _matrix(adj.size(), std::vector<double>(adj.size(), std::numeric_limits<double>::max())),
+    : _adj(std::move(adj)), _matrix(_adj.size(), std::vector<double>(_adj.size(), std::numeric_limits<double>::max())),
       _mins(_matrix.size())
   {
     // Fill the matrix
@@ -94,7 +110,7 @@ public:
     }
 
     // Compute the lower bound
-    for (std::size_t i = 0; i < _matrix.size(); ++i) {
+    for (std::size_t i = 0; i < _adj.size(); ++i) {
       double min = std::numeric_limits<double>::max();
       double second_min = std::numeric_limits<double>::max();
 
@@ -120,8 +136,8 @@ public:
   }
 
   /// @brief Solve the TSP problem
-  /// @param max_value Maximum value of the path
+  /// @param max_weight Maximum value of the path
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max_value) const noexcept;
+  [[nodiscard]] Solution Solve(double max_weight) const noexcept;
 };
 }// namespace tsp

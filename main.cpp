@@ -22,7 +22,6 @@ std::vector<std::vector<tsp::Edge>> ParseInput(std::ifstream &f)
     g[to].emplace_back(from, weight);
   }
 
-  // Return the graph with move semantics
   return g;
 }
 
@@ -35,14 +34,14 @@ int main(int argc, char *argv[])
   }
 
   // Parse the maximum value
-  double max_value = std::stod(argv[2]);
+  const double max_value = std::stod(argv[2]);
   if (max_value <= 0) {
     std::cerr << "Invalid max value: " << max_value << '\n';
     return 1;
   }
 
   // Open the file
-  std::ifstream f(argv[1]);
+  auto f = std::ifstream(argv[1]);
 
   // Check if the file was opened
   if (!f.is_open()) {

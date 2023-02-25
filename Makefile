@@ -3,7 +3,8 @@ CC = g++
 # CC = clang++
 
 # Compiler flags
-CFLAGS = -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -Wshadow
+CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow
+# -Werror
 
 # Include Directories
 INCLUDES = -I./include
@@ -33,6 +34,12 @@ EXEC = tsp
 all: $(EXEC_SERIAL)
 # all: $(EXEC_OMP)
 # all: $(EXEC_MPI)
+
+release: CFLAGS += -O3
+release: all
+
+debug: CFLAGS += -DDEBUG -g
+debug: all
 
 # Serial
 $(EXEC_SERIAL): $(OBJS_TSP)
