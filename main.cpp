@@ -9,21 +9,21 @@
 tsp::Solver ParseInput(std::ifstream &file)
 {
   // Read the number of vertices and edges
-  std::size_t vertices, edges;
+  std::size_t vertices{}, edges{};
   file >> vertices >> edges;
 
   // Create the graph
-  std::vector<std::vector<tsp::Edge>> g(vertices);
+  auto g = std::vector<std::vector<tsp::Edge>>(vertices);
   for (std::size_t i = 0; i < edges; ++i) {
-    double weight;
-    std::size_t from, to;
+    double weight{};
+    std::size_t from{}, to{};
     file >> from >> to >> weight;
     g[from].emplace_back(to, weight);
     g[to].emplace_back(from, weight);
   }
 
   // Initialize the solver
-  const auto solver = tsp::Solver(std::move(g));
+  auto solver = tsp::Solver(std::move(g));
 
   return solver;
 }
@@ -32,7 +32,7 @@ int main(int argc, char *argv[])
 {
   // Check the number of arguments
   if (argc < 3) {
-    std::cerr << "Usage: tsp <file> <max-value>\n";
+    std::cerr << "Usage: tsp <cities file> <max-value>\n";
     return 1;
   }
 
@@ -63,11 +63,12 @@ int main(int argc, char *argv[])
 
   // Print the solution
   if (solution.path.empty()) {
-    std::cout << "No solution found\n";
-    return 0;
+    std::cout << "NO SOLUTION\n";
   } else {
     std::cout << solution.weight << "\n";
     for (const auto &node : solution.path) { std::cout << node << ' '; }
     std::cout << "\n";
   }
+
+  return 0;
 }

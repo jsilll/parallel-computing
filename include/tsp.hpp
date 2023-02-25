@@ -22,7 +22,7 @@ struct Edge
   /// @brief Constructor for the Edge structure
   /// @param t Node to which the edge is connected
   /// @param w Weight of the edge
-  Edge(NodeId t, double w) noexcept : to(t), weight(w) {}
+  constexpr Edge(const NodeId t, const double w) noexcept : to(t), weight(w) {}
 };
 
 /// @brief Type to represent an adjacency list
@@ -42,7 +42,7 @@ struct Solution
   /// @brief Constructor for the Solution structure
   /// @param w Weight of the path
   /// @param p Path
-  Solution(double w, std::list<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
+  Solution(const double w, std::list<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
 };
 
 /// @brief Class to solve the TSP problem
@@ -64,20 +64,50 @@ private:
     /// @brief Default constructor for the QueueEntry structure
     QueueEntry() noexcept = default;
 
-    /// @brief Constructor for the QueueEntry structure using a path and a set of visited nodes
+    /// @brief Constructor for the QueueEntry structure
     /// @param b Lower bound of the path
     /// @param w Cost of the path
-    /// @param p Path
+    /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(double b, double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
+    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
       : bound(b), weight(w), path(std::move(p)), visited(std::move(v))
     {}
 
-    /// @brief Compare two QueueEntry structures
+    /// @brief Overload of the operator< to compare two QueueEntry structures
     /// @param other The other QueueEntry structure
-    /// @return The result of the comparison
-    std::partial_ordering operator<=>(const QueueEntry &other) const noexcept { return bound <=> other.bound; }
+    /// @return True if the bound of this structure is less than the bound of the other structure
+    [[nodiscard]] constexpr bool operator<(const QueueEntry &other) const noexcept
+    {
+      if (bound == other.bound) {
+        return path.back() < other.path.back();
+      } else {
+        return bound < other.bound;
+      }
+    }
+
+    /// @brief Overload of the operator> to compare two QueueEntry structures
+    /// @param other The other QueueEntry structure
+    /// @return True if the bound of this structure is greater than the bound of the other structure
+    [[nodiscard]] constexpr bool operator>(const QueueEntry &other) const noexcept
+    {
+      if (bound == other.bound) {
+        return path.back() > other.path.back();
+      } else {
+        return bound > other.bound;
+      }
+    }
   };
+
+  /// @brief Compute the average cost of the edge between two nodes
+  /// @param f First node
+  /// @param t Second node
+  /// @return The average cost of the edge between the two nodes
+  [[nodiscard]] constexpr double AvgCost(const NodeId f, const NodeId t) const noexcept
+  {
+    double cf = _matrix[f][t] >= _mins[f].second ? _mins[f].second : _mins[f].first;
+    double ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;
+    return (cf + ct) / 2;
+  }
 
   /// @brief Adjacency list representation
   AdjacencyList _adj;

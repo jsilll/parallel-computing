@@ -34,8 +34,8 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       for (const auto &edge : _adj[current.path.back()]) {
         // If the node has not been visited, we can add it to the queue
         if (!current.visited.contains(edge.to)) {
-          // Update the path cost lower bound TODO: make sure this formula is right
-          const auto bound = current.weight + edge.weight + _mins[edge.to].first;
+          // Update the path cost lower bound
+          const auto bound = _lower_bound + current.weight - AvgCost(current.path.back(), edge.to);
           // If the new bound is less than the current solution's weight, we can add the node to the queue
           if (bound <= solution.weight) {
             // Copy the path and add the new node
