@@ -1,11 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <iostream>
 #include <limits>
 #include <list>
 #include <unordered_set>
 #include <vector>
-#include <iostream>
 
 namespace tsp {
 /// @brief Type to represent a node id
@@ -64,14 +64,6 @@ private:
     /// @brief Default constructor for the QueueEntry structure
     QueueEntry() noexcept = default;
 
-    /// @brief Constructor for the QueueEntry structure using a path
-    /// @param b Lower bound of the path
-    /// @param w Cost of the path
-    /// @param p Path
-    QueueEntry(double b, double w, std::list<NodeId> &&p) noexcept
-      : bound(b), weight(w), path(std::move(p)), visited(p.begin(), p.end())
-    {}
-
     /// @brief Constructor for the QueueEntry structure using a path and a set of visited nodes
     /// @param b Lower bound of the path
     /// @param w Cost of the path
@@ -101,18 +93,19 @@ public:
   /// @brief Constructor for the TSPSolver class
   /// @param g Graph representation
   explicit Solver(AdjacencyList &&adj) noexcept
-    : _adj(std::move(adj)), _matrix(_adj.size(), std::vector<double>(_adj.size(), std::numeric_limits<double>::max())),
+    : _adj(std::move(adj)),
+      _matrix(_adj.size(), std::vector<double>(_adj.size(), std::numeric_limits<double>::infinity())),
       _mins(_matrix.size())
   {
     // Fill the matrix
-    for (std::size_t i = 0; i < _matrix.size(); ++i) {
+    for (std::size_t i = 0; i < _adj.size(); ++i) {
       for (auto &j : _adj[i]) { _matrix[i][j.to] = j.weight; }
     }
 
     // Compute the lower bound
     for (std::size_t i = 0; i < _adj.size(); ++i) {
-      double min = std::numeric_limits<double>::max();
-      double second_min = std::numeric_limits<double>::max();
+      double min = std::numeric_limits<double>::infinity();
+      double second_min = std::numeric_limits<double>::infinity();
 
       // Find the minimum and second minimum edge for each node
       for (auto &j : _adj[i]) {
@@ -136,8 +129,8 @@ public:
   }
 
   /// @brief Solve the TSP problem
-  /// @param max_weight Maximum value of the path
+  /// @param max Maximum weight of the path
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max_weight) const noexcept;
+  [[nodiscard]] Solution Solve(double max) const noexcept;
 };
 }// namespace tsp

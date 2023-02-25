@@ -57,13 +57,13 @@ class PriorityQueue
 			index_t i = node;
 			
 			// Compare with the left node
-			if (left_child < _buffer.size() and _cmp(_buffer[node], _buffer[left_child]))
+			if (static_cast<typename std::vector<T>::size_type>(left_child) < _buffer.size() and _cmp(_buffer[node], _buffer[left_child]))
 			{
 				i = left_child;
 			}
 			
 			// Compare with the right node
-			if (right_child < _buffer.size() and _cmp(_buffer[i], _buffer[right_child]))
+			if (static_cast<typename std::vector<T>::size_type>(right_child) < _buffer.size() and _cmp(_buffer[i], _buffer[right_child]))
 			{
 				i = right_child;
 			}

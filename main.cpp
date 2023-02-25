@@ -4,25 +4,28 @@
 #include <tsp.hpp>
 
 /// @brief Parses the input file
-/// @param f The input file
+/// @param file The input file
 /// @return The graph as a adjacency list
-std::vector<std::vector<tsp::Edge>> ParseInput(std::ifstream &f)
+tsp::Solver ParseInput(std::ifstream &file)
 {
   // Read the number of vertices and edges
   std::size_t vertices, edges;
-  f >> vertices >> edges;
+  file >> vertices >> edges;
 
   // Create the graph
   std::vector<std::vector<tsp::Edge>> g(vertices);
   for (std::size_t i = 0; i < edges; ++i) {
     double weight;
     std::size_t from, to;
-    f >> from >> to >> weight;
+    file >> from >> to >> weight;
     g[from].emplace_back(to, weight);
     g[to].emplace_back(from, weight);
   }
 
-  return g;
+  // Initialize the solver
+  const auto solver = tsp::Solver(std::move(g));
+
+  return solver;
 }
 
 int main(int argc, char *argv[])
@@ -41,22 +44,19 @@ int main(int argc, char *argv[])
   }
 
   // Open the file
-  auto f = std::ifstream(argv[1]);
+  auto file = std::ifstream(argv[1]);
 
   // Check if the file was opened
-  if (!f.is_open()) {
+  if (!file.is_open()) {
     std::cerr << "File '" << argv[1] << "' not found\n";
     return 1;
   }
 
   // Parse the input
-  auto g = ParseInput(f);
+  const auto solver = ParseInput(file);
 
   // Close the file
-  f.close();
-
-  // Initialize the solver
-  const auto solver = tsp::Solver(std::move(g));
+  file.close();
 
   // Solve the problem
   const auto solution = solver.Solve(max_value);

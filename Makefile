@@ -3,14 +3,16 @@ CC = g++
 # CC = clang++
 
 # Compiler flags
-CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow
-# -Werror
+CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow -Werror
 
 # Include Directories
 INCLUDES = -I./include
 
 # Main file
 MAIN = main.cpp
+
+# Default target
+DEFAULT_EXEC = tsp
 
 # Executables
 EXEC_SERIAL = tsp_serial
@@ -27,9 +29,6 @@ OBJS_TSP = $(patsubst %.cpp, %.o, $(SRCS_TSP))
 OBJS_OMP = $(patsubst %.cpp, %.o, $(SRCS_OMP))
 OBJS_MPI = $(patsubst %.cpp, %.o, $(SRCS_MPI))
 
-# Default target
-EXEC = tsp
-
 # Target (uncomment to switch between serial, openMP and MPI versions)
 all: $(EXEC_SERIAL)
 # all: $(EXEC_OMP)
@@ -41,24 +40,24 @@ release: all
 debug: CFLAGS += -DDEBUG -g
 debug: all
 
-# Serial
+# Serial Executable
 $(EXEC_SERIAL): $(OBJS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_SERIAL) $(MAIN) $(SRCS_TSP)
-	cp $(EXEC_SERIAL) tsp
+	cp $(EXEC_SERIAL) $(DEFAULT_EXEC) 
 $(OBJS_TSP): $(SRCS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-# OpenMP
+# OpenMP Executable
 $(EXEC_OMP): $(OBJS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_OMP) $(MAIN) $(SRCS_OMP)
-	cp $(EXEC_OMP) tsp
+	cp $(EXEC_OMP) $(DEFAULT_EXEC)
 $(OBJS_OMP): $(SRCS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-# MPI
+# MPI Executable
 $(EXEC_MPI): $(OBJS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_MPI) $(MAIN) $(SRCS_MPI)
-	cp $(EXEC_MPI) tsp
+	cp $(EXEC_MPI) $(DEFAULT_EXEC)
 $(OBJS_MPI): $(SRCS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
