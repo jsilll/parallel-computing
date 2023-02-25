@@ -1,6 +1,6 @@
 #include <fstream>
 #include <iostream>
-
+#include <omp.h>
 #include <tsp.hpp>
 
 /// @brief Parses the input file
@@ -57,9 +57,18 @@ int main(const int argc, const char *argv[])
 
   // Close the file
   file.close();
-
+  for (size_t i = 0; i < 12; i++)
+  {
+    /* code */
+  }
+  
+  auto exec_time = -omp_get_wtime();
   // Solve the problem
   const auto solution = solver.Solve(max_value);
+
+  exec_time += omp_get_wtime();
+
+  fprintf(stderr, "%.1fs\n", exec_time);
 
   // Print the solution
   if (solution.path.empty()) {

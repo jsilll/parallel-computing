@@ -1,9 +1,20 @@
-# Compiler
-CC = g++
-# CC = clang++
+# Check if environment variable COMP is not set (also check if it is empty)
+# If it is not set, set it to g++
+# If it is set, use the value of COMP
+# This is useful if you want to use a different compiler
+# For example, if you want to use clang++, set COMP=clang++ in your terminal
+# and then run make. Or run COMP=clang++ make
+# If you want to use g++ again, unset COMP by running unset COMP
+# and then run make
+ifeq ($(COMP),)
+	CC = g++
+else
+	CC = $(COMP)
+endif
+
 
 # Compiler flags
-CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow -Werror
+CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow -Werror -fopenmp
 
 # Include Directories
 INCLUDES = -I./include
@@ -42,22 +53,19 @@ debug: all
 
 # Serial Executable
 $(EXEC_SERIAL): $(OBJS_TSP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_SERIAL) $(MAIN) $(SRCS_TSP)
-	cp $(EXEC_SERIAL) $(DEFAULT_EXEC) 
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC)  $(MAIN) $(SRCS_TSP)
 $(OBJS_TSP): $(SRCS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # OpenMP Executable
 $(EXEC_OMP): $(OBJS_OMP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_OMP) $(MAIN) $(SRCS_OMP)
-	cp $(EXEC_OMP) $(DEFAULT_EXEC)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC) $(MAIN) $(SRCS_OMP)
 $(OBJS_OMP): $(SRCS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # MPI Executable
 $(EXEC_MPI): $(OBJS_MPI)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_MPI) $(MAIN) $(SRCS_MPI)
-	cp $(EXEC_MPI) $(DEFAULT_EXEC)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC) $(MAIN) $(SRCS_MPI)
 $(OBJS_MPI): $(SRCS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
