@@ -27,7 +27,7 @@ function run_test {
     fi
 
     # Success in green
-    echo -e "\033[32mSuccess\033[0m"
+    echo -e "\033[32mSuccess\n\033[0m"
 }
 
 # File where output is written
