@@ -12,7 +12,6 @@ else
 	CC = $(COMP)
 endif
 
-
 # Compiler flags
 CFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -Wshadow -Werror -fopenmp
 
@@ -22,18 +21,16 @@ INCLUDES = -I./include
 # Main file
 MAIN = main.cpp
 
-# Default target
-DEFAULT_EXEC = tsp
-
 # Executables
-EXEC_SERIAL = tsp_serial
+EXEC_DEFAULT = tsp
 EXEC_OMP = tsp_omp
 EXEC_MPI = tsp_mpi
+EXEC_SERIAL = tsp_serial
 
 # Source files
+SRCS_MPI = $(wildcard mpi/*.cpp)
 SRCS_TSP = $(wildcard serial/*.cpp)
 SRCS_OMP = $(wildcard openmp/*.cpp)
-SRCS_MPI = $(wildcard mpi/*.cpp)
 
 # Object files
 OBJS_TSP = $(patsubst %.cpp, %.o, $(SRCS_TSP))
@@ -53,21 +50,21 @@ debug: all
 
 # Serial Executable
 $(EXEC_SERIAL): $(OBJS_TSP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC)  $(MAIN) $(SRCS_TSP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEFAULT)  $(MAIN) $(SRCS_TSP)
 $(OBJS_TSP): $(SRCS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # OpenMP Executable
 $(EXEC_OMP): $(OBJS_OMP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC) $(MAIN) $(SRCS_OMP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEFAULT) $(MAIN) $(SRCS_OMP)
 $(OBJS_OMP): $(SRCS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # MPI Executable
 $(EXEC_MPI): $(OBJS_MPI)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(DEFAULT_EXEC) $(MAIN) $(SRCS_MPI)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEFAULT) $(MAIN) $(SRCS_MPI)
 $(OBJS_MPI): $(SRCS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 clean:
-	-@rm *.o *.out $(EXEC) $(EXEC_SERIAL) $(EXEC_OMP) $(EXEC_MPI) serial/*.o openmp/*.o mpi/*.o 2>/dev/null || true
+	-@rm *.o *.out $(EXEC_DEFAULT) $(EXEC_SERIAL) $(EXEC_OMP) $(EXEC_MPI) serial/*.o openmp/*.o mpi/*.o 2>/dev/null || true

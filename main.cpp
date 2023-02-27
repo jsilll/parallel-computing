@@ -1,6 +1,9 @@
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+
 #include <omp.h>
+
 #include <tsp.hpp>
 
 /// @brief Parses the input file
@@ -57,27 +60,31 @@ int main(const int argc, const char *argv[])
 
   // Close the file
   file.close();
-  for (size_t i = 0; i < 12; i++)
-  {
-    /* code */
-  }
-  
-  auto exec_time = -omp_get_wtime();
+
+  // Setup std::cout and std::cerr decimal precision
+  std::cout << std::fixed << std::setprecision(1);
+  std::cerr << std::fixed << std::setprecision(1);
+
   // Solve the problem
-  const auto solution = solver.Solve(max_value);
-
+  auto exec_time = -omp_get_wtime();
+  auto solution = solver.Solve(max_value);
   exec_time += omp_get_wtime();
-
-  fprintf(stderr, "%.1fs\n", exec_time);
 
   // Print the solution
   if (solution.path.empty()) {
     std::cout << "NO SOLUTION\n";
   } else {
     std::cout << solution.weight << "\n";
-    for (const auto &node : solution.path) { std::cout << node << ' '; }
+    while (solution.path.size() > 1) {
+      std::cout << solution.path.front() << " ";
+      solution.path.pop_front();
+    }
+    std::cout << solution.path.front();
     std::cout << "\n";
   }
+
+  // Print the execution time
+  std::cerr << exec_time << "s\n";
 
   return 0;
 }

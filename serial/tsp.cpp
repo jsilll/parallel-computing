@@ -15,7 +15,6 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
     auto current = queue.pop();
 
     // If the current bound is greater than the maximum weight, we can stop
-    // Here we use std::move to avoid copying the path
     if (current.bound >= solution.weight) { return solution; }
 
     // If the current path is complete, we can update the solution
