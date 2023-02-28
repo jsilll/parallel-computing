@@ -19,7 +19,7 @@ tsp::Solver ParseInput(std::ifstream &file)
   auto g = std::vector<std::vector<tsp::Edge>>(vertices);
   for (std::size_t i = 0; i < edges; ++i) {
     double cost{};
-    std::size_t from{}, to{};
+    tsp::NodeId from{}, to{};
     file >> from >> to >> cost;
     g[from].emplace_back(to, cost);
     g[to].emplace_back(from, cost);
@@ -69,7 +69,6 @@ int main(const int argc, const char *argv[])
   auto exec_time = -omp_get_wtime();
   auto solution = solver.Solve(max_value);
   exec_time += omp_get_wtime();
-
 
   // Print the solution
   if (solution.path.empty()) {

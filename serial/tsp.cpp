@@ -20,9 +20,8 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       // Print the queue using the print method and passing a Printer as an argument
       return solution;
     }
-
     // If the current path is complete, we can update the solution
-    if (current.path.size() == _matrix.size()) {
+    else if (current.path.size() == _matrix.size()) {
       // Add the cost of the last edge, it may be infinity
       const auto cost = current.cost + _matrix[current.path.back()][0];
       if (cost < solution.cost) {
@@ -41,8 +40,9 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
             current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);
           // If the new bound is less than the current solution's cost, we can add the node to the queue
           if (bound <= solution.cost) {
-            // Copy the current path and visited set
+            // Copy the current path
             auto path(current.path);
+            // Copy the current visited set
             auto visited(current.visited);
             // Add the new node to the path
             path.push_back(edge.to);
