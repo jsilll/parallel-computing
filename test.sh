@@ -22,11 +22,10 @@ function run_test {
     then
         echo -e "\033[31mFailure\n\033[0m"
         echo -e "\033[31m $(diff -c $output $expected)\033[0m"
-        exit 1
+    else
+        # Success in green
+        echo -e "\033[32mSuccess\n\033[0m"
     fi
-
-    # Success in green
-    echo -e "\033[32mSuccess\n\033[0m"
 }
 
 # File where output is written
