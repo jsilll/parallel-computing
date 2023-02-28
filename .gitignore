@@ -11,4 +11,4 @@
 tsp
 tsp_omp
 tsp_mpi
-tsp_serial
+tsp_ser
