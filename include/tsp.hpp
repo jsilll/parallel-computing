@@ -16,13 +16,13 @@ struct Edge
 {
   /// @brief Node to which the edge is connected
   NodeId to;
-  /// @brief Weight of the edge
-  double weight;
+  /// @brief cost of the edge
+  double cost;
 
   /// @brief Constructor for the Edge structure
   /// @param t Node to which the edge is connected
-  /// @param w Weight of the edge
-  constexpr Edge(const NodeId t, const double w) noexcept : to(t), weight(w) {}
+  /// @param w cost of the edge
+  constexpr Edge(const NodeId t, const double w) noexcept : to(t), cost(w) {}
 };
 
 /// @brief Type to represent an adjacency list
@@ -35,14 +35,14 @@ typedef std::vector<std::vector<double>> GraphMatrix;
 struct Solution
 {
   /// @brief Cost of the path
-  double weight;
+  double cost;
   /// @brief The optimal path
   std::list<NodeId> path;
 
   /// @brief Constructor for the Solution structure
-  /// @param w Weight of the path
+  /// @param w cost of the path
   /// @param p Path
-  Solution(const double w, std::list<NodeId> &&p) noexcept : weight(w), path(std::move(p)) {}
+  Solution(const double w, std::list<NodeId> &&p) noexcept : cost(w), path(std::move(p)) {}
 };
 
 /// @brief Class to solve the TSP problem
@@ -55,7 +55,7 @@ private:
     /// @brief Lower bound of the path
     double bound{};
     /// @brief Cost of the path
-    double weight{};
+    double cost{};
     /// @brief The path
     std::list<NodeId> path{};
     /// @brief Set of visited nodes
@@ -70,7 +70,7 @@ private:
     /// @param p The path
     /// @param v Set of visited nodes
     QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
-      : bound(b), weight(w), path(std::move(p)), visited(std::move(v))
+      : bound(b), cost(w), path(std::move(p)), visited(std::move(v))
     {}
 
     /// @brief Overload of the operator< to compare two QueueEntry structures
@@ -95,6 +95,19 @@ private:
       } else {
         return bound > other.bound;
       }
+    }
+  };
+
+  struct Printer
+  { 
+    // Receive the queue entry as a const reference and print it
+    void operator()(const tsp::Solver::QueueEntry &entry) const noexcept
+    {
+      std::cout << "Bound: " << entry.bound << '\n';
+      std::cout << "cost: " << entry.cost << '\n';
+      std::cout << "Path: ";
+      for (const auto &node : entry.path) { std::cout << node << ' '; }
+      std::cout << '\n';
     }
   };
 
@@ -129,7 +142,7 @@ public:
   {
     // Fill the matrix
     for (std::size_t i = 0; i < _adj.size(); ++i) {
-      for (auto &j : _adj[i]) { _matrix[i][j.to] = j.weight; }
+      for (auto &j : _adj[i]) { _matrix[i][j.to] = j.cost; }
     }
 
     // Compute the lower bound
@@ -139,11 +152,11 @@ public:
 
       // Find the minimum and second minimum edge for each node
       for (auto &j : _adj[i]) {
-        if (j.weight < min) {
+        if (j.cost < min) {
           second_min = min;
-          min = j.weight;
-        } else if (j.weight < second_min) {
-          second_min = j.weight;
+          min = j.cost;
+        } else if (j.cost < second_min) {
+          second_min = j.cost;
         }
       }
 
@@ -158,8 +171,35 @@ public:
     _lower_bound /= 2;
   }
 
+  // Function to print to std::cout the Solver Class
+  friend std::ostream &operator<<(std::ostream &os, const Solver &s)
+  {
+    os << "Adjacency List:" << std::endl;
+    for (std::size_t i = 0; i < s._adj.size(); ++i) {
+      os << i << ": ";
+      for (auto &j : s._adj[i]) { os << j.to << "(" << j.cost << ") "; }
+      os << std::endl;
+    }
+
+    os << "Graph Matrix:" << std::endl;
+    for (std::size_t i = 0; i < s._matrix.size(); ++i) {
+      for (std::size_t j = 0; j < s._matrix[i].size(); ++j) {
+        os << s._matrix[i][j] << " ";
+      }
+      os << std::endl;
+    }
+    std::cout << "Lower Bound: " << s._lower_bound << std::endl;
+
+    // Print the _mins vector
+    os << "Mins:" << std::endl;
+    for (std::size_t i = 0; i < s._mins.size(); ++i) {
+      os << i << ": " << s._mins[i].first << " " << s._mins[i].second << std::endl;
+    }
+    return os;
+  }
+
   /// @brief Solve the TSP problem
-  /// @param max Maximum weight of the path
+  /// @param max Maximum cost of the path
   /// @return The length of the shortest path
   [[nodiscard]] Solution Solve(double max) const noexcept;
 };

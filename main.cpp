@@ -70,11 +70,12 @@ int main(const int argc, const char *argv[])
   auto solution = solver.Solve(max_value);
   exec_time += omp_get_wtime();
 
+
   // Print the solution
   if (solution.path.empty()) {
     std::cout << "NO SOLUTION\n";
   } else {
-    std::cout << solution.weight << "\n";
+    std::cout << solution.cost << "\n";
     while (solution.path.size() > 1) {
       std::cout << solution.path.front() << " ";
       solution.path.pop_front();
