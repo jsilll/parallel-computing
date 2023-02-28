@@ -26,11 +26,10 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       // Add the cost of the last edge, it may be infinity
       const auto cost = current.cost + _matrix[current.path.back()][0];
       if (cost < solution.cost) {
-        // Update the solution's cost
-        solution.cost = cost;
         // Update the solution's path using std::move
-        current.path.push_back(0);
-        solution.path = std::move(current.path);
+        current.path.emplace_back(0);
+        // Update the solution
+        solution = { cost, std::move(current.path) };
       }
     } else {
       // In case the current path is not complete, we can add new nodes that are neighbors of the last node
@@ -42,14 +41,14 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
             current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);
           // If the new bound is less than the current solution's cost, we can add the node to the queue
           if (bound <= solution.cost) {
-            // Copy the path and add the new node
+            // Copy the current path and visited set
             auto path(current.path);
-            path.push_back(edge.to);
-            // Copy the visited set and add the new node
             auto visited(current.visited);
+            // Add the new node to the path
+            path.push_back(edge.to);
+            // Add the new node to the visited set
             visited.insert(edge.to);
             // Add the new entry to the queue
-            // Here we use std::move to avoid copying the path and visited set again
             queue.push({ bound, current.cost + edge.cost, std::move(path), std::move(visited) });
           }
         }
