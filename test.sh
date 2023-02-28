@@ -1,9 +1,9 @@
-# Function to run the test
+# -- Function to run the test -- 
 function run_test {
     # Get expected output file
     bname=$(basename $1)
     expected="tests/output/${bname%.*}.out"
-
+    
     # Display test name in blue
     echo -e "\033[34mTesting $1:\033[0m"
 
@@ -14,8 +14,15 @@ function run_test {
         exit 1
     fi
 
+    # Get the max value for the test from first line of expected output
+    max=$(head -n 1 $expected)
+    # Increment max by 1
+    max=$(echo "($max + 1)" | bc)
+
+    echo -e "\033[34mMax value: $max\033[0m"
+
     # Run tsp on input and redirect stderr to stdout
-    ./tsp $1 1000 > $output
+    ./tsp $1 $max > $output
 
     # Compare output with expected output
     if ! diff -q -c $output $expected > /dev/null
@@ -27,6 +34,8 @@ function run_test {
         echo -e "\033[32mSuccess\n\033[0m"
     fi
 }
+
+# -- Main --
 
 # File where output is written
 output=/tmp/tsp.out

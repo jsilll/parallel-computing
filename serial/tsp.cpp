@@ -2,8 +2,6 @@
 
 #include <queue.hpp>
 
-
-
 tsp::Solution tsp::Solver::Solve(const double max) const noexcept
 {
   // Initialize the solution
@@ -13,16 +11,15 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
   auto queue = PriorityQueue<QueueEntry>();
   queue.push({ _lower_bound, 0, { 0 }, { 0 } });
 
-
   while (!queue.empty()) {
 
     auto current = queue.pop();
 
     // If the current bound is greater than the maximum cost, we can stop
-    if (current.bound >= solution.cost) { 
+    if (current.bound >= solution.cost) {
       // Print the queue using the print method and passing a Printer as an argument
       return solution;
-     }
+    }
 
     // If the current path is complete, we can update the solution
     if (current.path.size() == _matrix.size()) {
@@ -41,7 +38,8 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
         // If the node has not been visited, we can add it to the queue
         if (!current.visited.contains(edge.to)) {
           // Update the path cost lower bound
-          const auto bound = current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);
+          const auto bound =
+            current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);
           // If the new bound is less than the current solution's cost, we can add the node to the queue
           if (bound <= solution.cost) {
             // Copy the path and add the new node
@@ -58,7 +56,6 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       }
     }
   }
-
 
   // If the queue is empty return whatever solution we have
   return solution;

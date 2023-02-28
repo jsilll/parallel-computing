@@ -96,19 +96,21 @@ private:
         return bound > other.bound;
       }
     }
-  };
 
-  struct Printer
-  { 
-    // Receive the queue entry as a const reference and print it
-    void operator()(const tsp::Solver::QueueEntry &entry) const noexcept
+    /// @brief Structure to print a QueueEntry
+    struct [[maybe_unused]] Printer
     {
-      std::cout << "Bound: " << entry.bound << '\n';
-      std::cout << "cost: " << entry.cost << '\n';
-      std::cout << "Path: ";
-      for (const auto &node : entry.path) { std::cout << node << ' '; }
-      std::cout << '\n';
-    }
+      /// @brief Overload of the operator() to print a QueueEntry structure
+      /// @param entry The QueueEntry structure to print
+      void operator()(const tsp::Solver::QueueEntry &entry) const noexcept
+      {
+        std::cout << "Bound: " << entry.bound << '\n';
+        std::cout << "cost: " << entry.cost << '\n';
+        std::cout << "Path: ";
+        for (const auto &node : entry.path) { std::cout << node << ' '; }
+        std::cout << '\n';
+      }
+    };
   };
 
   /// @brief Compute the average cost of the edge between two nodes
@@ -147,60 +149,66 @@ public:
 
     // Compute the lower bound
     for (std::size_t i = 0; i < _adj.size(); ++i) {
-      double min = std::numeric_limits<double>::infinity();
-      double second_min = std::numeric_limits<double>::infinity();
+      double min1 = std::numeric_limits<double>::infinity();
+      double min2 = std::numeric_limits<double>::infinity();
 
       // Find the minimum and second minimum edge for each node
       for (auto &j : _adj[i]) {
-        if (j.cost < min) {
-          second_min = min;
-          min = j.cost;
-        } else if (j.cost < second_min) {
-          second_min = j.cost;
+        if (j.cost < min1) {
+          min2 = min1;
+          min1 = j.cost;
+        } else if (j.cost < min2) {
+          min2 = j.cost;
         }
       }
 
       // Store the minimum and second minimum
-      _mins[i] = { min, second_min };
+      _mins[i] = { min1, min2};
 
       // Add the minimum and second minimum to the lower bound
-      _lower_bound += min + second_min;
+      _lower_bound += min1 + min2;
     }
 
     // Divide the lower bound by two because we add each edge twice
     _lower_bound /= 2;
   }
 
-  // Function to print to std::cout the Solver Class
-  friend std::ostream &operator<<(std::ostream &os, const Solver &s)
-  {
-    os << "Adjacency List:" << std::endl;
-    for (std::size_t i = 0; i < s._adj.size(); ++i) {
-      os << i << ": ";
-      for (auto &j : s._adj[i]) { os << j.to << "(" << j.cost << ") "; }
-      os << std::endl;
-    }
-
-    os << "Graph Matrix:" << std::endl;
-    for (std::size_t i = 0; i < s._matrix.size(); ++i) {
-      for (std::size_t j = 0; j < s._matrix[i].size(); ++j) {
-        os << s._matrix[i][j] << " ";
-      }
-      os << std::endl;
-    }
-    std::cout << "Lower Bound: " << s._lower_bound << std::endl;
-
-    // Print the _mins vector
-    os << "Mins:" << std::endl;
-    for (std::size_t i = 0; i < s._mins.size(); ++i) {
-      os << i << ": " << s._mins[i].first << " " << s._mins[i].second << std::endl;
-    }
-    return os;
-  }
-
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
   /// @return The length of the shortest path
   [[nodiscard]] Solution Solve(double max) const noexcept;
+
+  /// @brief Solve the TSP problem
+  /// @param os Output stream
+  /// @param s TSPSolver class
+  /// @return The output stream
+  friend std::ostream &operator<<(std::ostream &os, const Solver &s) noexcept
+  {
+    // Print the adjacency list
+    os << "Adjacency List:" << std::endl;
+    for (std::size_t i = 0; i < s._adj.size(); ++i) {
+      os << i << ": ";
+      for (const auto &j : s._adj[i]) { os << j.to << "(" << j.cost << ") "; }
+      os << "\n";
+    }
+
+    // Print the graph matrix
+    os << "Graph Matrix:" << "\n";
+    for (const auto &row : s._matrix) {
+      for (const auto &cost : row) { os << cost << " "; }
+      os << "\n";
+    }    
+
+    // Print the lower bound
+    std::cout << "Lower Bound: " << s._lower_bound << "\n";
+
+    // Print the _mins vector
+    os << "Mins:" << std::endl;
+    for (const auto &[min, second_min] : s._mins) {
+      os << min << " " << second_min << "\n";
+    }
+
+    return os;
+  }
 };
 }// namespace tsp

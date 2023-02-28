@@ -18,11 +18,11 @@ tsp::Solver ParseInput(std::ifstream &file)
   // Create the graph
   auto g = std::vector<std::vector<tsp::Edge>>(vertices);
   for (std::size_t i = 0; i < edges; ++i) {
-    double weight{};
+    double cost{};
     std::size_t from{}, to{};
-    file >> from >> to >> weight;
-    g[from].emplace_back(to, weight);
-    g[to].emplace_back(from, weight);
+    file >> from >> to >> cost;
+    g[from].emplace_back(to, cost);
+    g[to].emplace_back(from, cost);
   }
 
   // Initialize the solver
