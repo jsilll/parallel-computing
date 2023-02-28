@@ -20,9 +20,8 @@ function run_test {
     # Compare output with expected output
     if ! diff -q -c $output $expected > /dev/null
     then
-        # Display diff
-        echo -e "\033[31mError: output does not match expected output\033[0m"
-        diff $output $expected
+        echo -e "\033[31mFailure\n\033[0m"
+        echo -e "\033[31m $(diff -c $output $expected)\033[0m"
         exit 1
     fi
 
