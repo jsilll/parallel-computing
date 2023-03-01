@@ -7,7 +7,10 @@
 
 #ifndef _TSP_QUEUE_HPP
 #define _TSP_QUEUE_HPP
-#include <queue>
+
+#include <vector>
+#include <utility>
+
 // A queue where the elements are stored in an increasing order.
 // This implementation uses a binary heap.
 //
@@ -57,13 +60,13 @@ class PriorityQueue
 			index_t i = node;
 			
 			// Compare with the left node
-			if (static_cast<typename std::vector<T>::size_type>(left_child) < _buffer.size() and _cmp(_buffer[node], _buffer[left_child]))
+			if (static_cast<std::size_t>(left_child) < _buffer.size() and _cmp(_buffer[node], _buffer[left_child]))
 			{
 				i = left_child;
 			}
 			
 			// Compare with the right node
-			if (static_cast<typename std::vector<T>::size_type>(right_child) < _buffer.size() and _cmp(_buffer[i], _buffer[right_child]))
+			if (static_cast<std::size_t>(right_child) < _buffer.size() and _cmp(_buffer[i], _buffer[right_child]))
 			{
 				i = right_child;
 			}
@@ -82,13 +85,13 @@ class PriorityQueue
 		PriorityQueue& operator=(const PriorityQueue& other) = default;
 		
 		// Check if the priority is empty
-		bool empty()
+		bool empty() const
 		{
 			return _buffer.empty();
 		}
 		
 		// Return the number of elements in the queue
-		index_t size()
+		index_t size() const
 		{
 			return _buffer.size();
 		}
@@ -152,6 +155,24 @@ class PriorityQueue
 			bubble_down(0);
 			
 			return top_val;
+		}
+		
+		// Return the top node in the queue.
+		T& top()
+		{
+			return _buffer.front();
+		}
+		
+		// Return the top node in the queue.
+		const T& top() const
+		{
+			return _buffer.front();
+		}
+		
+		// Clear the contents of the queue.
+		void clear()
+		{
+			_buffer.clear();
 		}
 		
 		// Print the contents of the queue. Note that you can use any callable object as parameter,

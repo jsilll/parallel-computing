@@ -14,11 +14,8 @@ function run_test {
         exit 1
     fi
 
-    # Get the max value for the test from first line of expected output
-    max=$(head -n 1 $expected)
-    # Increment max by 1
-    max=$(echo "($max + 1)" | bc)
-
+    # Get max value
+    max=$(echo $bname | cut -d'-' -f2 | cut -d'.' -f1)
     echo -e "\033[34mMax value: $max\033[0m"
 
     # Run tsp on input and redirect stderr to stdout
