@@ -40,9 +40,9 @@ struct Solution
   std::list<NodeId> path;
 
   /// @brief Constructor for the Solution structure
-  /// @param w cost of the path
+  /// @param c cost of the path
   /// @param p Path
-  Solution(const double w, std::list<NodeId> &&p) noexcept : cost(w), path(std::move(p)) {}
+  Solution(const double c, std::list<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
 };
 
 /// @brief Class to solve the TSP problem
@@ -66,11 +66,11 @@ private:
 
     /// @brief Constructor for the QueueEntry structure
     /// @param b Lower bound of the path
-    /// @param w Cost of the path
+    /// @param c Cost of the path
     /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
-      : bound(b), cost(w), path(std::move(p)), visited(std::move(v))
+    QueueEntry(const double b, const double c, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
+      : bound(b), cost(c), path(std::move(p)), visited(std::move(v))
     {}
 
     /// @brief Overload of the operator< to compare two QueueEntry structures
