@@ -34,7 +34,7 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       // In case the current path is not complete, we can add new nodes that are neighbors of the last node
       for (const auto &edge : _adj[current.path.back()]) {
         // If the node has not been visited, we can add it to the queue
-        if (!current.visited.contains(edge.to)) {
+        if (current.visited.find(edge.to) == current.visited.end()) {
           // Update the path cost lower bound
           const auto bound =
             current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);

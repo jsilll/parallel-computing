@@ -4,12 +4,12 @@
 #include <iostream>
 #include <limits>
 #include <list>
-#include <unordered_set>
+#include <set>
 #include <vector>
 
 namespace tsp {
 /// @brief Type to represent a node id
-typedef std::size_t NodeId;
+typedef unsigned short NodeId;
 
 /// @brief Structure to represent an edge
 struct Edge
@@ -59,7 +59,7 @@ private:
     /// @brief The path
     std::list<NodeId> path{};
     /// @brief Set of visited nodes
-    std::unordered_set<NodeId> visited{};
+    std::set<NodeId> visited{};
 
     /// @brief Default constructor for the QueueEntry structure
     QueueEntry() noexcept = default;
@@ -69,7 +69,7 @@ private:
     /// @param w Cost of the path
     /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::unordered_set<NodeId> &&v) noexcept
+    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::set<NodeId> &&v) noexcept
       : bound(b), cost(w), path(std::move(p)), visited(std::move(v))
     {}
 
@@ -117,7 +117,7 @@ private:
   /// @param f First node
   /// @param t Second node
   /// @return The average cost of the edge between the two nodes
-  [[nodiscard]] constexpr auto AvgCost(const NodeId f, const NodeId t) const noexcept
+  [[nodiscard]] auto AvgCost(const NodeId f, const NodeId t) const noexcept
   {
     const auto cf = _matrix[f][t] >= _mins[f].second ? _mins[f].second : _mins[f].first;
     const auto ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;

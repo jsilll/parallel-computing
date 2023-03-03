@@ -13,7 +13,7 @@ else
 endif
 
 # Compiler flags
-CFLAGS = -std=c++20 -fopenmp -Wall -Wextra -Wpedantic -Wshadow -Werror
+CFLAGS = -std=c++17 -fopenmp -Wall -Wextra -Wpedantic -Wshadow -Werror
 
 # Include Directories
 INCLUDES = -I./include
@@ -40,15 +40,12 @@ OBJS_OMP = $(patsubst %.cpp, %.o, $(SRCS_OMP))
 OBJS_MPI = $(patsubst %.cpp, %.o, $(SRCS_MPI))
 
 # Default Build
+all: CFLAGS += -O3
 all: $(EXEC_SER)
-
-# Release Build
-release: CFLAGS += -O3
-release: all
 
 # Debug Build
 debug: CFLAGS += -DDEBUG -g
-debug: all
+debug: $(EXEC_SER) 
 
 # Serial Executable
 $(EXEC_SER): $(OBJS_TSP)
