@@ -42,6 +42,10 @@ OBJS_MPI = $(patsubst %.cpp, %.o, $(SRCS_MPI))
 # Default Build
 all: CFLAGS += -O3
 all: $(EXEC_SER)
+all: $(EXEC_DEF)
+
+$(EXEC_DEF):
+	@cp $(EXEC_SER) $(EXEC_DEF)
 
 # Debug Build
 debug: CFLAGS += -DDEBUG -g
@@ -49,19 +53,19 @@ debug: $(EXEC_SER)
 
 # Serial Executable
 $(EXEC_SER): $(OBJS_TSP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEF)  $(MAIN) $(SRCS_TSP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_SER)  $(MAIN) $(SRCS_TSP)
 $(OBJS_TSP): $(SRCS_TSP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # OpenMP Executable
 $(EXEC_OMP): $(OBJS_OMP)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEF) $(MAIN) $(SRCS_OMP)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_OMP) $(MAIN) $(SRCS_OMP)
 $(OBJS_OMP): $(SRCS_OMP)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # MPI Executable
 $(EXEC_MPI): $(OBJS_MPI)
-	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_DEF) $(MAIN) $(SRCS_MPI)
+	$(CC) $(CFLAGS) $(INCLUDES) -o $(EXEC_MPI) $(MAIN) $(SRCS_MPI)
 $(OBJS_MPI): $(SRCS_MPI)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
