@@ -9,7 +9,7 @@
 
 namespace tsp {
 /// @brief Type to represent a node id
-typedef unsigned short NodeId;
+typedef std::uint_fast16_t NodeId;
 
 /// @brief Structure to represent an edge
 struct Edge

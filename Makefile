@@ -44,12 +44,13 @@ all: CFLAGS += -O3
 all: $(EXEC_SER)
 all: $(EXEC_DEF)
 
+# Debug Build
+debug: CFLAGS += -DDEBUG -g -O0
+debug: $(EXEC_SER) 
+
+# Default Executable
 $(EXEC_DEF):
 	@cp $(EXEC_SER) $(EXEC_DEF)
-
-# Debug Build
-debug: CFLAGS += -DDEBUG -g
-debug: $(EXEC_SER) 
 
 # Serial Executable
 $(EXEC_SER): $(OBJS_TSP)
