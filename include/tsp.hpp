@@ -9,7 +9,7 @@
 
 namespace tsp {
 /// @brief Type to represent a node id
-typedef std::uint_fast16_t NodeId;
+using NodeId = std::uint_fast16_t;
 
 /// @brief Structure to represent an edge
 struct Edge
@@ -26,10 +26,10 @@ struct Edge
 };
 
 /// @brief Type to represent an adjacency list
-typedef std::vector<std::vector<Edge>> AdjacencyList;
+using AdjacencyList = std::vector<std::vector<Edge>>;
 
 /// @brief Type to represent a graph matrix
-typedef std::vector<std::vector<double>> GraphMatrix;
+using GraphMatrix = std::vector<std::vector<double>>;
 
 /// @brief Structure to represent a solution
 struct Solution
