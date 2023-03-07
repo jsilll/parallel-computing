@@ -4,8 +4,10 @@
 #include <iostream>
 #include <limits>
 #include <list>
-#include <set>
 #include <vector>
+#include <bitset>
+
+#define MAX_CITIES 32
 
 namespace tsp {
 /// @brief Type to represent a node id
@@ -59,7 +61,7 @@ private:
     /// @brief The path
     std::list<NodeId> path{};
     /// @brief Set of visited nodes
-    std::set<NodeId> visited{};
+    std::bitset<MAX_CITIES> visited{};
 
     /// @brief Default constructor for the QueueEntry structure
     QueueEntry() noexcept = default;
@@ -69,8 +71,8 @@ private:
     /// @param c Cost of the path
     /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::set<NodeId> &&v) noexcept
-      : bound(b), cost(w), path(std::move(p)), visited(std::move(v))
+    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::bitset<MAX_CITIES> v) noexcept
+      : bound(b), cost(w), path(std::move(p)), visited(v)
     {}
 
     /// @brief Overload of the operator< to compare two QueueEntry structures
