@@ -75,12 +75,10 @@ int main(const int argc, const char *argv[])
     std::cout << "NO SOLUTION\n";
   } else {
     std::cout << solution.cost << "\n";
-    while (solution.path.size() > 1) {
-      std::cout << solution.path.front() << " ";
-      solution.path.pop_front();
+    for (std::size_t i = 0; i < solution.path.size() - 1; ++i) {
+      std::cout << solution.path[i] << " ";
     }
-    std::cout << solution.path.front();
-    std::cout << "\n";
+    std::cout << solution.path.back() << "\n";
   }
 
   // Print the execution time

@@ -1,11 +1,11 @@
 #pragma once
 
+#include <bitset>
 #include <cstdint>
 #include <iostream>
 #include <limits>
 #include <list>
 #include <vector>
-#include <bitset>
 
 #define MAX_CITIES 32
 
@@ -39,12 +39,12 @@ struct Solution
   /// @brief Cost of the path
   double cost;
   /// @brief The optimal path
-  std::list<NodeId> path;
+  std::vector<NodeId> path;
 
   /// @brief Constructor for the Solution structure
   /// @param c cost of the path
   /// @param p Path
-  Solution(const double c, std::list<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
+  Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
 };
 
 /// @brief Class to solve the TSP problem
@@ -59,7 +59,7 @@ private:
     /// @brief Cost of the path
     double cost{};
     /// @brief The path
-    std::list<NodeId> path{};
+    std::vector<NodeId> path{};
     /// @brief Set of visited nodes
     std::bitset<MAX_CITIES> visited{};
 
@@ -71,7 +71,7 @@ private:
     /// @param c Cost of the path
     /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::list<NodeId> &&p, std::bitset<MAX_CITIES> v) noexcept
+    QueueEntry(const double b, const double w, std::vector<NodeId> &&p, std::bitset<MAX_CITIES> v) noexcept
       : bound(b), cost(w), path(std::move(p)), visited(v)
     {}
 
@@ -107,7 +107,7 @@ private:
       void operator()(const tsp::Solver::QueueEntry &entry) const noexcept
       {
         std::cout << "Bound: " << entry.bound << '\n';
-        std::cout << "cost: " << entry.cost << '\n';
+        std::cout << "Cost: " << entry.cost << '\n';
         std::cout << "Path: ";
         for (const auto &node : entry.path) { std::cout << node << ' '; }
         std::cout << '\n';
@@ -146,7 +146,7 @@ public:
   {
     // Fill the matrix
     for (std::size_t i = 0; i < _adj.size(); ++i) {
-      for (auto &j : _adj[i]) { _matrix[i][j.to] = j.cost; }
+      for (auto &edge : _adj[i]) { _matrix[i][edge.to] = edge.cost; }
     }
 
     // Compute the lower bound
@@ -165,7 +165,7 @@ public:
       }
 
       // Store the minimum and second minimum
-      _mins[i] = { min1, min2};
+      _mins[i] = { min1, min2 };
 
       // Add the minimum and second minimum to the lower bound
       _lower_bound += min1 + min2;
@@ -195,20 +195,19 @@ public:
     }
 
     // Print the graph matrix
-    os << "Graph Matrix:" << "\n";
+    os << "Graph Matrix:"
+       << "\n";
     for (const auto &row : s._matrix) {
       for (const auto &cost : row) { os << cost << " "; }
       os << "\n";
-    }    
+    }
 
     // Print the lower bound
     std::cout << "Lower Bound: " << s._lower_bound << "\n";
 
     // Print the _mins vector
     os << "Mins:" << std::endl;
-    for (const auto &[min, second_min] : s._mins) {
-      os << min << " " << second_min << "\n";
-    }
+    for (const auto &[min, second_min] : s._mins) { os << min << " " << second_min << "\n"; }
 
     return os;
   }

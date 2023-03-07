@@ -13,7 +13,7 @@ else
 endif
 
 # Compiler flags
-CFLAGS = -std=c++17 -fopenmp -Wall -Wextra -Wpedantic -Wshadow -Werror
+CFLAGS = -std=c++17 -fopenmp -Wall -Wextra -Wpedantic -Werror
 
 # Include Directories
 INCLUDES = -I./include
