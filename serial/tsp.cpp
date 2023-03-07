@@ -21,6 +21,7 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
       if (cost < solution.cost) {
         current.path.emplace_back(0);
         solution = { cost, std::move(current.path) };
+        std::cerr << "New solution: " << solution.cost << '\n';
       }
     } else {
       for (const auto &edge : _adj[current.path.back()]) {

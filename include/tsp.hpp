@@ -75,25 +75,17 @@ private:
       : bound(b), cost(w), path(std::move(p)), visited(v)
     {}
 
-    /// @brief Overload of the operator< to compare two QueueEntry structures
-    /// @param other The other QueueEntry structure
-    /// @return True if the bound of this structure is less than the bound of the other structure
-    [[nodiscard]] constexpr auto operator<(const QueueEntry &other) const noexcept
-    {
-      if (bound == other.bound) {
-        return path.back() < other.path.back();
-      } else {
-        return bound < other.bound;
-      }
-    }
-
     /// @brief Overload of the operator> to compare two QueueEntry structures
     /// @param other The other QueueEntry structure
     /// @return True if the bound of this structure is greater than the bound of the other structure
     [[nodiscard]] constexpr auto operator>(const QueueEntry &other) const noexcept
     {
       if (bound == other.bound) {
-        return path.back() > other.path.back();
+        if (path.size() == other.path.size()) {
+          return path.back() > other.path.back();
+        } else {
+          return path.size() > other.path.size();
+        }
       } else {
         return bound > other.bound;
       }
