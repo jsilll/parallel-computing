@@ -7,7 +7,7 @@
 #include <list>
 #include <vector>
 
-#define MAX_CITIES 32
+#define MAX_NODES 32
 
 namespace tsp {
 /// @brief Type to represent a node id
@@ -61,7 +61,7 @@ private:
     /// @brief The path
     std::vector<NodeId> path{};
     /// @brief Set of visited nodes
-    std::bitset<MAX_CITIES> visited{};
+    std::bitset<MAX_NODES> visited{};
 
     /// @brief Default constructor for the QueueEntry structure
     QueueEntry() noexcept = default;
@@ -71,7 +71,7 @@ private:
     /// @param c Cost of the path
     /// @param p The path
     /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::vector<NodeId> &&p, std::bitset<MAX_CITIES> v) noexcept
+    QueueEntry(const double b, const double w, std::vector<NodeId> &&p, std::bitset<MAX_NODES> v) noexcept
       : bound(b), cost(w), path(std::move(p)), visited(v)
     {}
 
@@ -81,13 +81,13 @@ private:
     [[nodiscard]] constexpr auto operator>(const QueueEntry &other) const noexcept
     {
       if (bound == other.bound) {
-        if (path.back() == other.path.back()) { return path.size() > other.path.size(); }
         return path.back() > other.path.back();
       } else {
         return bound > other.bound;
       }
     }
 
+#ifdef DEBUG
     /// @brief Structure to print a QueueEntry
     struct [[maybe_unused]] Printer
     {
@@ -102,6 +102,7 @@ private:
         std::cout << '\n';
       }
     };
+#endif
   };
 
   /// @brief Compute the average cost of the edge between two nodes
@@ -172,6 +173,7 @@ public:
   /// @return The length of the shortest path
   [[nodiscard]] Solution Solve(double max) const noexcept;
 
+#ifdef DEBUG
   /// @brief Solve the TSP problem
   /// @param os Output stream
   /// @param s TSPSolver class
@@ -203,5 +205,6 @@ public:
 
     return os;
   }
+#endif
 };
 }// namespace tsp
