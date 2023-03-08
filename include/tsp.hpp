@@ -81,11 +81,8 @@ private:
     [[nodiscard]] constexpr auto operator>(const QueueEntry &other) const noexcept
     {
       if (bound == other.bound) {
-        if (path.size() == other.path.size()) {
-          return path.back() > other.path.back();
-        } else {
-          return path.size() > other.path.size();
-        }
+        if (path.back() == other.path.back()) { return path.size() > other.path.size(); }
+        return path.back() > other.path.back();
       } else {
         return bound > other.bound;
       }
@@ -138,7 +135,10 @@ public:
   {
     // Fill the matrix
     for (std::size_t i = 0; i < _adj.size(); ++i) {
-      for (auto &edge : _adj[i]) { _matrix[i][edge.to] = edge.cost; }
+      for (auto &edge : _adj[i]) {
+        _matrix[i][edge.to] = edge.cost;
+        _matrix[edge.to][i] = edge.cost;
+      }
     }
 
     // Compute the lower bound
