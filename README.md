@@ -1,31 +1,42 @@
 # Traveling Salesman Problem
 
-This repository contains both a serial and two parallel implementations of the [Traveling Salesman Problem](https://en.wikipedia.org/wiki/Traveling_salesman_problem):
+This repository contains both a serial and two parallel implementations of
+the [Traveling Salesman Problem](https://en.wikipedia.org/wiki/Traveling_salesman_problem):
+
 - Serial Implementation, implemented in the [serial/](serial) directory.
 - Parallel Implementation using [OpenMP](https://www.openmp.org/), implemented in the [openmp/](openmp) directory.
 - Parallel Implementation using [MPI](https://www.open-mpi.org/), implemented in the [mpi/](mpi) directory.
 
 ## Compile Instructions
+
 ```bash
 make tsp_serial
 ```
+
 or
+
 ```bash
 make tsp_omp
 ```
-or 
+
+or
+
 ```bash
 make tsp_mpi
 ```
 
 ## Run Instructions
+
 ```bash
 ./tsp <input_file> <max-value>
 ```
+
 Where `max-value` is the maximum length of the path to be considered.
 
 ## Input File Format
+
 The input file should be a text file with the following format:
+
 ```
 <Number of cities>, <Number of edges>
 <City 1>, <City 2>, <Distance>
@@ -34,17 +45,25 @@ The input file should be a text file with the following format:
 ```
 
 ## Output File Format
+
 The output file will be a text file with the following format:
+
 ```
 <Minimum distance>
 <City 1>, <City 2>, <City 3>, ..., <City n>
 ```
 
-## Benchmarks (TODO)
-|         Input File         |  [Serial](serial)  |  [OpenMP](openmp)  | [MPI](mpi) |
-|----------------------------|--------------------|--------------------|------------|
-| [input_1.txt](input_1.txt) |      0.000000      |      0.000000      |  0.000000  |
-| [input_2.txt](input_2.txt) |      0.000000      |      0.000000      |  0.000000  |
-| [input_3.txt](input_3.txt) |      0.000000      |      0.000000      |  0.000000  |
-| [input_4.txt](input_4.txt) |      0.000000      |      0.000000      |  0.000000  |
-| [input_5.txt](input_5.txt) |      0.000000      |      0.000000      |  0.000000  |
+## Benchmarks
+
+| Test                                         | [Serial](serial) | [OpenMP](openmp) | [MPI](mpi) |
+|----------------------------------------------|------------------|------------------|------------|
+| [ex1-20.in](tests/input/ex1-20.in)           | 0.0s             | -                | -          |
+| [ex2-40.in](tests/input/ex2-40.in)           | 0.0s             | -                | -          |
+| [gen10-20.in](tests/input/gen10-20.in)       | 0.0s             | -                | -          |
+| [gen15-25.in](tests/input/gen15-25.in)       | 0.1s             | -                | -          |
+| [gen19-23.in](tests/input/gen19-23.in)       | 1.7s             | -                | -          |
+| [gen20-5000.in](tests/input/gen20-5000.in)   | 54.8s            | -                | -          |
+| [gen22-25000.in](tests/input/gen22-25000.in) | 88.8s            | -                | -          |
+| [gen24-50000.in](tests/input/gen24-50000.in) | 29.6s            | -                | -          |
+| [gen26-50000.in](tests/input/gen26-50000.in) | 50.3             | -                | -          |
+| [gen30-5000.in](tests/input/gen30-5000.in)   | 169.8s           | -                | -          |
