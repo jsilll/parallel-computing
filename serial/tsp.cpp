@@ -2,13 +2,68 @@
 
 #include <queue.hpp>
 
-tsp::Solution tsp::Solver::Solve(const double max) const noexcept
+namespace tsp {
+/// @brief Structure to represent a partial solution in the branch and bound algorithm
+struct PartialSolution 
+{
+  /// @brief Lower bound of the path
+  double bound{};
+  /// @brief Cost of the path
+  double cost{};
+  /// @brief The path
+  std::vector<NodeId> path{};
+  /// @brief Set of visited nodes
+  std::bitset<kMaxNodes> visited{};
+
+  /// @brief Default constructor for the PartialSolution structure
+  PartialSolution() noexcept = default;
+
+  /// @brief Constructor for the PartialSolution structure
+  /// @param b Lower bound of the path
+  /// @param c Cost of the path
+  /// @param p The path
+  /// @param v Set of visited nodes
+  PartialSolution(const double b, const double w, std::vector<NodeId> &&p, std::bitset<kMaxNodes> v) noexcept
+    : bound(b), cost(w), path(std::move(p)), visited(v)
+  {}
+
+  /// @brief Overload of the operator> to compare two PartialSolution structures
+  /// @param other The other PartialSolution structure
+  /// @return True if the bound of this structure is greater than the bound of the other structure
+  [[nodiscard]] constexpr auto operator>(const PartialSolution &other) const noexcept
+  {
+    if (bound == other.bound) {
+      return path.back() > other.path.back();
+    } else {
+      return bound > other.bound;
+    }
+  }
+
+#ifdef DEBUG
+  /// @brief Structure to print a PartialSolution structure 
+  struct [[maybe_unused]] Printer
+  {
+    /// @brief Overload of the operator() to print a PartialSolution structure
+    /// @param entry The PartialSolution structure to print
+    void operator()(const Solver::PartialSolution &entry) const noexcept
+    {
+      std::cout << "Bound: " << entry.bound << '\n';
+      std::cout << "Cost: " << entry.cost << '\n';
+      std::cout << "Path: ";
+      for (const auto &node : entry.path) { std::cout << node << ' '; }
+      std::cout << '\n';
+    }
+  };
+#endif
+};
+
+Solution Solver::Solve(const double max) const noexcept
 {
   // Initialize the solution with the maximum possible cost and an empty path
   auto solution = Solution(max, {});
 
   // Initialize the priority queue with the root node
-  auto queue = PriorityQueue<QueueEntry>();
+  auto queue = PriorityQueue<PartialSolution>();
   queue.push({ _lower_bound, 0, { 0 }, { 1 } });
 
   // Process nodes in the priority queue until it is empty or a solution is found
@@ -51,3 +106,4 @@ tsp::Solution tsp::Solver::Solve(const double max) const noexcept
 
   return solution;
 }
+}// namespace tsp

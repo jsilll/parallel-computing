@@ -40,7 +40,7 @@ The output file will be a text file with the following format:
 <City 1>, <City 2>, <City 3>, ..., <City n>
 ```
 
-## Benchmarks (TODO)
+## Benchmarks
 |         Input File         |  [Serial](serial)  |  [OpenMP](openmp)  | [MPI](mpi) |
 |----------------------------|--------------------|--------------------|------------|
 | [input_1.txt](input_1.txt) |      0.000000      |      0.000000      |  0.000000  |

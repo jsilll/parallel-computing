@@ -1,11 +1,4 @@
-# Check if environment variable COMP is not set (also check if it is empty)
-# If it is not set, set it to g++
-# If it is set, use the value of COMP
-# This is useful if you want to use a different compiler
-# For example, if you want to use clang++, set COMP=clang++ in your terminal
-# and then run make. Or run COMP=clang++ make
-# If you want to use g++ again, unset COMP by running unset COMP
-# and then run make
+# Set the compiler to use with the COMP variable
 ifeq ($(COMP),)
 	CC = g++
 else

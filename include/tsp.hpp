@@ -7,9 +7,11 @@
 #include <list>
 #include <vector>
 
-#define MAX_NODES 32
-
 namespace tsp {
+
+/// @brief Maximum number of nodes in the graph
+constexpr std::size_t kMaxNodes = 32;
+
 /// @brief Type to represent a node id
 using NodeId = std::uint_fast16_t;
 
@@ -37,9 +39,12 @@ using GraphMatrix = std::vector<std::vector<double>>;
 struct Solution
 {
   /// @brief Cost of the path
-  double cost;
+  double cost{};
   /// @brief The optimal path
-  std::vector<NodeId> path;
+  std::vector<NodeId> path{};
+
+  /// @brief Default constructor for the Solution structure
+  Solution() noexcept = default;
 
   /// @brief Constructor for the Solution structure
   /// @param c cost of the path
@@ -51,59 +56,15 @@ struct Solution
 class Solver
 {
 private:
-  /// @brief Structure to represent an entry in the queue
-  struct QueueEntry
-  {
-    /// @brief Lower bound of the path
-    double bound{};
-    /// @brief Cost of the path
-    double cost{};
-    /// @brief The path
-    std::vector<NodeId> path{};
-    /// @brief Set of visited nodes
-    std::bitset<MAX_NODES> visited{};
+  /// @brief Adjacency list representation
+  AdjacencyList _adj;
+  /// @brief Graph representation
+  GraphMatrix _matrix;
 
-    /// @brief Default constructor for the QueueEntry structure
-    QueueEntry() noexcept = default;
-
-    /// @brief Constructor for the QueueEntry structure
-    /// @param b Lower bound of the path
-    /// @param c Cost of the path
-    /// @param p The path
-    /// @param v Set of visited nodes
-    QueueEntry(const double b, const double w, std::vector<NodeId> &&p, std::bitset<MAX_NODES> v) noexcept
-      : bound(b), cost(w), path(std::move(p)), visited(v)
-    {}
-
-    /// @brief Overload of the operator> to compare two QueueEntry structures
-    /// @param other The other QueueEntry structure
-    /// @return True if the bound of this structure is greater than the bound of the other structure
-    [[nodiscard]] constexpr auto operator>(const QueueEntry &other) const noexcept
-    {
-      if (bound == other.bound) {
-        return path.back() > other.path.back();
-      } else {
-        return bound > other.bound;
-      }
-    }
-
-#ifdef DEBUG
-    /// @brief Structure to print a QueueEntry
-    struct [[maybe_unused]] Printer
-    {
-      /// @brief Overload of the operator() to print a QueueEntry structure
-      /// @param entry The QueueEntry structure to print
-      void operator()(const tsp::Solver::QueueEntry &entry) const noexcept
-      {
-        std::cout << "Bound: " << entry.bound << '\n';
-        std::cout << "Cost: " << entry.cost << '\n';
-        std::cout << "Path: ";
-        for (const auto &node : entry.path) { std::cout << node << ' '; }
-        std::cout << '\n';
-      }
-    };
-#endif
-  };
+  /// @brief Initial lower bound
+  double _lower_bound{ 0 };
+  /// @brief Vector of minimum edges
+  std::vector<std::pair<double, double>> _mins;
 
   /// @brief Compute the average cost of the edge between two nodes
   /// @param f First node
@@ -115,16 +76,6 @@ private:
     const auto ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;
     return (cf + ct) / 2;
   }
-
-  /// @brief Adjacency list representation
-  AdjacencyList _adj;
-  /// @brief Graph representation
-  GraphMatrix _matrix;
-
-  /// @brief Initial lower bound
-  double _lower_bound{ 0 };
-  /// @brief Vector of minimum edges
-  std::vector<std::pair<double, double>> _mins;
 
 public:
   /// @brief Constructor for the TSPSolver class
