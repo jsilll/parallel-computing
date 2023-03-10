@@ -34,8 +34,7 @@ Solution Solver::Solve(const double max) const noexcept
       for (const auto &edge : _adj[current.path.back()]) {
         if (!current.visited[edge.to]) {
           // Compute the lower bound for the neighbor and skip it if it is higher than the solution cost
-          const auto bound =
-            current.bound + _matrix[current.path.back()][edge.to] - AvgCost(current.path.back(), edge.to);
+          const auto bound = current.bound + edge.cost - AvgCost(current.path.back(), edge.to);
           if (bound <= solution.cost) {
             // Add the neighbor to the path and mark it as visited
             auto path(current.path);

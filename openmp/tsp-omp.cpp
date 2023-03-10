@@ -1,3 +1,87 @@
 #include <tsp.hpp>
 
-tsp::Solution tsp::Solver::Solve([[maybe_unused]] double max) const noexcept { return { 0, {} }; }
+#include <queue.hpp>
+
+#include <omp.h>
+
+namespace tsp {
+
+Solution Solver::Solve(const double max) const noexcept
+{
+  // Initialize the solution with the maximum possible cost and an empty path
+  auto solution = Solution(max, {});
+
+  // Initialize the priority queue with the root node
+  auto queue = PriorityQueue<PartialSolution>();
+  queue.push({ _lower_bound, 0, { 0 }, { 1 } });
+
+// Set up OpenMP parallelism
+#pragma omp parallel
+  {
+    // Determine the number of threads and the current thread's ID
+    const int thread_id = omp_get_thread_num();
+    const int num_threads = omp_get_num_threads();
+
+    // The master thread and worker threads process nodes in the priority queue
+    while (true) {
+      // Get the node with the lowest bound
+      PartialSolution current;
+
+#pragma omp critical(queue)
+      {
+        if (!queue.empty()) { current = queue.pop(); }
+      }
+      if (current.path.empty()) { break; }
+
+      bool done{ false };
+#pragma omp critical(solution)
+      {
+        // If the node's bound is higher than the solution cost, no better solution is possible
+        if (current.bound >= solution.cost) { done = true; }
+      }
+      if (done) { break; }
+
+      // If the node's path includes all nodes, it is a complete solution
+      if (current.path.size() == _matrix.size()) {
+        // Compute the cost of the solution and update the solution if it is better
+        const auto cost = current.cost + _matrix[current.path.back()][0];
+        if (cost < solution.cost) {
+          current.path.push_back(0);
+#pragma omp critical(solution)
+          {
+            if (cost < solution.cost) {
+              solution = { cost, std::move(current.path) };
+#pragma omp flush(solution)
+            }
+          }
+        }
+      } else {
+        // Expand the node by considering all unvisited neighbors
+        for (const auto &edge : _adj[current.path.back()]) {
+          if (!current.visited[edge.to]) {
+            // Compute the lower bound for the neighbor and skip it if it is higher than the solution cost
+            const auto bound = current.bound + edge.cost - AvgCost(current.path.back(), edge.to);
+            if (bound <= solution.cost) {
+              // Add the neighbor to the path and mark it as visited
+              auto path(current.path);
+              path.push_back(edge.to);
+              auto visited(current.visited);
+              visited.set(edge.to);
+
+// Add the expanded node to the priority queue
+#pragma omp critical(queue)
+              {
+                queue.push({ bound, current.cost + edge.cost, std::move(path), visited });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Threads that finish need to wait for all other threads to finish
+  }
+
+  return solution;
+}// namespace tsp
+}// namespace tsp
