@@ -65,5 +65,5 @@ The output file will be a text file with the following format:
 | [gen20-5000.in](tests/input/gen20-5000.in)   | 54.8s            | -                | -          |
 | [gen22-25000.in](tests/input/gen22-25000.in) | 88.8s            | -                | -          |
 | [gen24-50000.in](tests/input/gen24-50000.in) | 29.6s            | -                | -          |
-| [gen26-50000.in](tests/input/gen26-50000.in) | 50.3             | -                | -          |
+| [gen26-50000.in](tests/input/gen26-50000.in) | 50.3s            | -                | -          |
 | [gen30-5000.in](tests/input/gen30-5000.in)   | 169.8s           | -                | -          |
