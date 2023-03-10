@@ -4,7 +4,7 @@
 
 namespace tsp {
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
-struct PartialSolution 
+struct PartialSolution
 {
   /// @brief Lower bound of the path
   double bound{};
@@ -40,7 +40,7 @@ struct PartialSolution
   }
 
 #ifdef DEBUG
-  /// @brief Structure to print a PartialSolution structure 
+  /// @brief Structure to print a PartialSolution structure
   struct [[maybe_unused]] Printer
   {
     /// @brief Overload of the operator() to print a PartialSolution structure
