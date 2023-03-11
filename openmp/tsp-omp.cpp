@@ -58,6 +58,8 @@ Solution Solver::Solve(const double max) const noexcept
           }
         }
       } else {
+        std::vector<PartialSolution> children;
+        children.reserve(_adj[current.path.back()].size());
         // Expand the node by considering all unvisited neighbors
         for (const auto &edge : _adj[current.path.back()]) {
           if (!current.visited[edge.to]) {
@@ -80,6 +82,9 @@ Solution Solver::Solve(const double max) const noexcept
         }
       }
     }
+
+    // Print a message when the thread is done
+    std::cerr << "Thread " + std::to_string(thread_id) + " done\n";
   }
 
   return solution;
