@@ -79,6 +79,18 @@ Solution Solver::Solve(const double max) const noexcept
 
     // Process nodes in the priority queue until it is empty or a solution is found
     while (!queue.empty()) {
+      // Periodically update the thread-local solution with the current best solution
+      if (queue.size() % 1000 == 0) {
+#pragma omp critical
+        {
+          if (solution < tsolution) {
+            std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " updated with a better solution with "
+                           + std::to_string(solution.cost) + "\n";
+            tsolution = solution;
+          }
+        }
+      }
+
       // Get the node with the lowest bound
       auto current = queue.pop();
 
