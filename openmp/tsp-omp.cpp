@@ -54,18 +54,24 @@ Solution Solver::Solve(const double max) const noexcept
     }
   }
 
-  // Define final result variable
-  auto result(solution);
-
   // Load the initial partial solutions into a vector
   auto initials = std::vector<PartialSolution>();
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
 // Process partial solutions in parallel
-#pragma omp parallel for firstprivate(solution)
+#pragma omp parallel for
   for (std::size_t i = 0; i < initials.size(); ++i) {
     std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " started with "
                    + std::to_string(initials[i].path.size()) + " nodes\n";
+
+    // Initialize the thread-local solution
+    auto tsolution = Solution();
+
+    // Update the thread-local solution with the current best solution
+#pragma omp critical
+    {
+      tsolution = solution;
+    }
 
     // Initialize the priority queue with the initial partial solution
     auto queue = PriorityQueue<PartialSolution>();
@@ -77,15 +83,15 @@ Solution Solver::Solve(const double max) const noexcept
       auto current = queue.pop();
 
       // If the node's bound is higher than the solution cost, no better solution is possible
-      if (current.bound >= solution.cost) { continue; }
+      if (current.bound >= tsolution.cost) { continue; }
 
       // If the node's path includes all nodes, it is a complete solution
       if (current.path.size() == _matrix.size()) {
         // Compute the cost of the solution and update the solution if it is better
         const auto cost = current.cost + _matrix[current.path.back()][0];
-        if (cost < solution.cost) {
+        if (cost < tsolution.cost) {
           current.path.push_back(0);
-          solution = { cost, std::move(current.path) };
+          tsolution = { cost, std::move(current.path) };
         }
       } else {
         // Expand the node by considering all unvisited neighbors
@@ -93,7 +99,7 @@ Solution Solver::Solve(const double max) const noexcept
           if (!current.visited[edge.to]) {
             // Compute the lower bound for the neighbor and skip it if it is higher than the solution cost
             const auto bound = current.bound + edge.cost - AvgCost(current.path.back(), edge.to);
-            if (bound <= solution.cost) {
+            if (bound <= tsolution.cost) {
               // Add the neighbor to the path and mark it as visited
               auto path(current.path);
               path.push_back(edge.to);
@@ -110,15 +116,15 @@ Solution Solver::Solve(const double max) const noexcept
 
 #pragma omp critical
     {
-      // Update the final result if a better solution was found
-      if (solution < result) {
+      // Update the global solution with the thread-local solution in case it is better
+      if (tsolution < solution) {
         std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " found a better solution with "
                        + std::to_string(solution.cost) + "\n";
-        result = solution;
+        solution = tsolution;
       }
     }
   }
 
-  return result;
+  return solution;
 }
 }// namespace tsp
