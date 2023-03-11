@@ -8,8 +8,6 @@ namespace tsp {
 
 Solution Solver::Solve(const double max) const noexcept
 {
-  const auto threads = omp_get_max_threads();
-
   // Initialize the solution with the maximum possible cost and an empty path
   auto solution = Solution(max, {});
 
@@ -18,7 +16,8 @@ Solution Solver::Solve(const double max) const noexcept
   queue.push({ _lower_bound, 0, { 0 }, { 1 } });
 
   // Process nodes in the priority queue until all threads have one node to start with
-  while (queue.size() < threads) {
+  const auto min_size = omp_get_max_threads() * 4;
+  while (queue.size() < min_size) {
     // Get the node with the lowest bound
     auto current = queue.pop();
 
@@ -58,8 +57,10 @@ Solution Solver::Solve(const double max) const noexcept
   auto initials = std::vector<PartialSolution>();
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
+  std::cerr << "Initial partial solutions loaded size: " + std::to_string(initials.size()) + "\n";
+
 // Process partial solutions in parallel
-#pragma omp parallel for
+#pragma omp parallel for 
   for (std::size_t i = 0; i < initials.size(); ++i) {
     std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " started with "
                    + std::to_string(initials[i].path.size()) + " nodes\n";
