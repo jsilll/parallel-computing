@@ -83,7 +83,7 @@ Solution Solver::Solve(const double max) const noexcept
       auto current = queue.pop();
 
       // If the node's bound is higher than the solution cost, no better solution is possible
-      if (current.bound >= tsolution.cost) { continue; }
+      if (current.bound >= tsolution.cost) { break; }
 
       // If the node's path includes all nodes, it is a complete solution
       if (current.path.size() == _matrix.size()) {
