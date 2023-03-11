@@ -166,8 +166,8 @@ private:
     // to see which one is assigned as the best solution first
     int idx1{ 0 }, idx2{ 0 };
     auto b1 = _lower_bound, b2 = _lower_bound;
-    const auto path_size = static_cast<int>(s1.path.size()) - 1;
-    while (idx1 < path_size && idx2 < path_size) {
+    const auto max = static_cast<int>(s1.path.size()) - 1;
+    while (idx1 < max && idx2 < max) {
       b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
       b2 += _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
       if (b1 != b2) {
@@ -185,7 +185,6 @@ private:
           }
         } else {
           ++idx1;
-          ++idx2;
         }
       }
 #ifdef DEBUG
@@ -194,7 +193,7 @@ private:
 #endif
     }
 
-    return idx1 == path_size;
+    return idx1 == max;
   }
 
 public:
