@@ -16,7 +16,7 @@ Solution Solver::Solve(const double max) const noexcept
   queue.push({ _lower_bound, 0, { 0 }, { 1 } });
 
   // Process nodes in the priority queue until all threads have one node to start with
-  const auto min_size = omp_get_max_threads() * 4;
+  const auto min_size = omp_get_max_threads() * 2;
   while (queue.size() < min_size) {
     // Get the node with the lowest bound
     auto current = queue.pop();
