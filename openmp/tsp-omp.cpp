@@ -72,13 +72,15 @@ Solution Solver::Solve(const double max) const noexcept
               auto visited(current.visited);
               visited.set(edge.to);
 
-// Add the expanded node to the priority queue
-#pragma omp critical(queue)
-              {
-                queue.push({ bound, current.cost + edge.cost, std::move(path), visited });
-              }
+              // Add the neighbor to the list of children
+              children.emplace_back(bound, current.cost + edge.cost, std::move(path), visited);
             }
           }
+        }
+// Add the expanded node to the priority queue
+#pragma omp critical(queue)
+        {
+          for (const auto &child : children) { queue.push(child); }
         }
       }
     }
