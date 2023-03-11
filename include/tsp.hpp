@@ -55,6 +55,7 @@ struct Solution
 
   [[nodiscard]] auto operator<(const Solution &other) const noexcept
   {
+    if (path.empty()) { return false; }
     if (path.size() != other.path.size()) { return path.size() > other.path.size(); }
     if (cost != other.cost) { return cost < other.cost; }
     if (bound != other.bound) { return bound < other.bound; }
