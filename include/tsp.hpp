@@ -40,6 +40,8 @@ struct Solution
 {
   /// @brief Cost of the path
   double cost{};
+  /// @brief Hash of the path
+  std::uint64_t hash{ 0 };
   /// @brief The optimal path
   std::vector<NodeId> path{};
 
@@ -49,7 +51,10 @@ struct Solution
   /// @brief Constructor for the Solution structure
   /// @param c cost of the path
   /// @param p Path
-  Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
+  Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p))
+  {
+    for (const auto &node : path) { hash = (hash << 1) ^ node; }
+  }
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -137,6 +142,18 @@ private:
   /// @return True if the first solution is better than the second one
   [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
   {
+    // If they are the same solution, s1 is not better
+    if (s1.hash == s2.hash) { return false; }
+
+    // If s1 is empty, s2 is certainly better or equal
+    if (s1.path.empty()) { return false; }
+
+    // Prefer the one that is more complete
+    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
+
+    // Prefer the one that is cheaper
+    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
+
 #ifdef DEBUG
     std::cerr << "\nIsBetter:\n";
     for (const auto &node : s1.path) { std::cerr << node << ' '; }
@@ -144,15 +161,6 @@ private:
     for (const auto &node : s2.path) { std::cerr << node << ' '; }
     std::cerr << '\n';
 #endif
-
-    // If s1 is empty, s2 is certainly better or equal
-    if (s1.path.empty()) { return false; }
-
-    // Prefer the one that is more complete
-    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
-    
-    // Prefer the one that is cheaper 
-    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
 
     // Simulate all priority queue comparisons
     // to see which one is assigned as the best solution first
