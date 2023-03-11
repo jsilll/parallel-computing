@@ -11,7 +11,7 @@ namespace tsp {
 Solution Solver::Solve(const double max) const noexcept
 {
   // Initialize the solution with the maximum possible cost and an empty path
-  auto solution = Solution(max, _lower_bound, {});
+  auto solution = Solution(max, {});
 
   // Initialize the priority queue with the root node
   auto queue = PriorityQueue<PartialSolution>();
@@ -32,7 +32,7 @@ Solution Solver::Solve(const double max) const noexcept
       const auto cost = current.cost + _matrix[current.path.back()][0];
       if (cost < solution.cost) {
         current.path.push_back(0);
-        solution = { cost, current.bound, std::move(current.path) };
+        solution = { cost, std::move(current.path) };
       }
     } else {
       // Expand the node by considering all unvisited neighbors
@@ -120,7 +120,7 @@ Solution Solver::Solve(const double max) const noexcept
         const auto cost = current.cost + _matrix[current.path.back()][0];
         if (cost < tsolution.cost) {
           current.path.push_back(0);
-          tsolution = { cost, current.bound, std::move(current.path) };
+          tsolution = { cost, std::move(current.path) };
         }
       } else {
         // Expand the node by considering all unvisited neighbors

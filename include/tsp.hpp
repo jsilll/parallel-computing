@@ -40,8 +40,6 @@ struct Solution
 {
   /// @brief Cost of the path
   double cost{};
-  /// @brief Last lower bound before finding the solution
-  double bound{};
   /// @brief The optimal path
   std::vector<NodeId> path{};
 
@@ -51,7 +49,7 @@ struct Solution
   /// @brief Constructor for the Solution structure
   /// @param c cost of the path
   /// @param p Path
-  Solution(const double c, const double b, std::vector<NodeId> &&p) noexcept : cost(c), bound(b), path(std::move(p)) {}
+  Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -147,43 +145,48 @@ private:
     std::cerr << '\n';
 #endif
 
+    // If s1 is empty, s2 is certainly better or equal
     if (s1.path.empty()) { return false; }
-    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
-    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
-    if (s1.bound != s2.bound) { return s1.bound < s2.bound; }
 
-    // Simulate all comparisons from the last node to the first one
-    auto b1 = s1.bound, b2 = s2.bound;
-    int idx1{ static_cast<int>(s1.path.size()) - 2 }, idx2{ static_cast<int>(s2.path.size()) - 2 };
-    while (idx1 >= 0 && idx2 >= 0) {
-      b1 = b1 - _matrix[s1.path[idx1]][s1.path[idx1 + 1]] + AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
-      b2 = b2 - _matrix[s2.path[idx2]][s2.path[idx2 + 1]] + AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+    // Prefer the one that is more complete
+    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
+    
+    // Prefer the one that is cheaper 
+    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
+
+    // Simulate all priority queue comparisons
+    // to see which one is assigned as the best solution first
+    int idx1{ 0 }, idx2{ 0 };
+    auto b1 = _lower_bound, b2 = _lower_bound;
+    const auto path_size = static_cast<int>(s1.path.size()) - 1;
+    while (idx1 < path_size && idx2 < path_size) {
+      b1 = b1 + _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+      b2 = b2 + _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
       if (b1 != b2) {
         if (b1 < b2) {
-          --idx1;
+          ++idx1;
         } else {
-          --idx2;
+          ++idx2;
         }
       } else {
         if (s1.path[idx1] != s2.path[idx2]) {
           if (s1.path[idx1] < s2.path[idx2]) {
-            --idx1;
+            ++idx1;
           } else {
-            --idx2;
+            ++idx2;
           }
         } else {
-          --idx1;
-          --idx2;
+          ++idx1;
+          ++idx2;
         }
       }
-
 #ifdef DEBUG
       std::cerr << "b1: " << b1 << ", b2: " << b2 << '\n';
       std::cerr << "idx1: " << idx1 << ", idx2: " << idx2 << '\n';
 #endif
     }
 
-    return idx1 < idx2;
+    return idx1 == path_size;
   }
 
 public:
