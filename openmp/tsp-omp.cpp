@@ -96,7 +96,11 @@ Solution Solver::Solve(const double max) const noexcept
       auto current = queue.pop();
 
       // If the node's bound is higher than the solution cost, no better solution is possible
-      if (current.bound >= tsolution.cost) { break; }
+      if (current.bound >= tsolution.cost) {
+        std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " stopped with "
+                       + std::to_string(current.path.size()) + " nodes\n";
+        break;
+      }
 
       // If the node's path includes all nodes, it is a complete solution
       if (current.path.size() == _matrix.size()) {
