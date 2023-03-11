@@ -40,6 +40,8 @@ struct Solution
 {
   /// @brief Cost of the path
   double cost{};
+  /// @brief Last lower bound before finding the solution
+  double bound{};
   /// @brief The optimal path
   std::vector<NodeId> path{};
 
@@ -49,24 +51,17 @@ struct Solution
   /// @brief Constructor for the Solution structure
   /// @param c cost of the path
   /// @param p Path
-  Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
+  Solution(const double c, const double b, std::vector<NodeId> &&p) noexcept : cost(c), bound(b), path(std::move(p)) {}
 
-  [[nodiscard]] constexpr auto operator<(const Solution &other) const noexcept
+  [[nodiscard]] auto operator<(const Solution &other) const noexcept
   {
-    if (cost == other.cost) {
-      if (path.size() == other.path.size()) {
-        for (std::size_t i = 0; i < path.size(); ++i) {
-          if (path[i] != other.path[i]) { return path[i] < other.path[i]; }
-        }
-        // by default, return false
-        return false;
-      } else {
-        // priotiize the solution with the longest path
-        return path.size() > other.path.size();
-      }
-    } else {
-      return cost < other.cost;
+    if (path.size() != other.path.size()) { return path.size() > other.path.size(); }
+    if (cost != other.cost) { return cost < other.cost; }
+    if (bound != other.bound) { return bound < other.bound; }
+    for (std::size_t i = 0; i < path.size(); ++i) {
+      if (path[i] != other.path[i]) { return path[i] < other.path[i]; }
     }
+    return false;
   }
 };
 
