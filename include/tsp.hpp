@@ -58,10 +58,7 @@ struct Solution
     if (path.size() != other.path.size()) { return path.size() > other.path.size(); }
     if (cost != other.cost) { return cost < other.cost; }
     if (bound != other.bound) { return bound < other.bound; }
-    for (std::size_t i = 0; i < path.size(); ++i) {
-      if (path[i] != other.path[i]) { return path[i] < other.path[i]; }
-    }
-    return false;
+    return path[path.size() - 1] < other.path[other.path.size() - 1];
   }
 };
 
