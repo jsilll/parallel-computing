@@ -165,31 +165,31 @@ private:
     // Simulate all priority queue comparisons
     // to see which one is assigned as the best solution first
     int idx1{ 0 }, idx2{ 0 };
-    auto b1 = _lower_bound, b2 = _lower_bound;
     const auto max = static_cast<int>(s1.path.size()) - 1;
-    while (idx1 < max && idx2 < max) {
-      b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
-      b2 += _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+    auto b1 = _lower_bound + _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+    auto b2 = _lower_bound + _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+    while (true) {
+      bool s1_better{ false };
       if (b1 != b2) {
-        if (b1 < b2) {
-          ++idx1;
-        } else {
-          ++idx2;
-        }
+        if (b1 < b2) { s1_better = true; }
       } else {
         if (s1.path[idx1] != s2.path[idx2]) {
-          if (s1.path[idx1] < s2.path[idx2]) {
-            ++idx1;
-          } else {
-            ++idx2;
-          }
-        } else {
-          ++idx1;
+          if (s1.path[idx1] < s2.path[idx2]) { s1_better = true; }
         }
       }
+
+      if (s1_better) {
+        ++idx1;
+        if (idx1 == max) { break; }
+        b1 = _lower_bound + _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+      } else {
+        ++idx2;
+        if (idx2 == max) { break; }
+        b2 = _lower_bound + _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+      }
+
 #ifdef DEBUG
       std::cerr << "b1: " << b1 << ", b2: " << b2 << '\n';
-      std::cerr << "idx1: " << idx1 << ", idx2: " << idx2 << '\n';
 #endif
     }
 
