@@ -62,8 +62,8 @@ Solution Solver::Solve(const double max) const noexcept
 // Process partial solutions in parallel
 #pragma omp parallel for 
   for (std::size_t i = 0; i < initials.size(); ++i) {
-    std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " started with "
-                   + std::to_string(initials[i].path.size()) + " nodes\n";
+    std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " started with a path of size"
+                   + std::to_string(initials[i].path.size()) + "\n";
 
     // Initialize the thread-local solution
     auto tsolution = Solution();
