@@ -55,7 +55,7 @@ The output file will be a text file with the following format:
 
 ## Benchmarks
 
-| Test                                         | [Serial](serial) | [OpenMP 4 Cores](openmp) | [MPI](mpi) |
+| Test                                         | [Serial](serial) | [OpenMP](openmp) 4 Cores | [MPI](mpi) |
 |----------------------------------------------|------------------|--------------------------|------------|
 | [ex1-20.in](tests/input/ex1-20.in)           | 0.0s             | 0.0s                     | -          |
 | [ex2-40.in](tests/input/ex2-40.in)           | 0.0s             | 0.0s                     | -          |
