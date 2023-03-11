@@ -50,6 +50,24 @@ struct Solution
   /// @param c cost of the path
   /// @param p Path
   Solution(const double c, std::vector<NodeId> &&p) noexcept : cost(c), path(std::move(p)) {}
+
+  [[nodiscard]] constexpr auto operator<(const Solution &other) const noexcept
+  {
+    if (cost == other.cost) {
+      if (path.size() == other.path.size()) {
+        for (std::size_t i = 0; i < path.size(); ++i) {
+          if (path[i] != other.path[i]) { return path[i] < other.path[i]; }
+        }
+        // by default, return false
+        return false;
+      } else {
+        // priotiize the solution with the longest path
+        return path.size() > other.path.size();
+      }
+    } else {
+      return cost < other.cost;
+    }
+  }
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -94,7 +112,7 @@ struct PartialSolution
   {
     /// @brief Overload of the operator() to print a PartialSolution structure
     /// @param entry The PartialSolution structure to print
-    void operator()(const Solver::PartialSolution &entry) const noexcept
+    void operator()(const PartialSolution &entry) const noexcept
     {
       std::cout << "Bound: " << entry.bound << '\n';
       std::cout << "Cost: " << entry.cost << '\n';
