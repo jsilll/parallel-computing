@@ -52,15 +52,6 @@ struct Solution
   /// @param c cost of the path
   /// @param p Path
   Solution(const double c, const double b, std::vector<NodeId> &&p) noexcept : cost(c), bound(b), path(std::move(p)) {}
-
-  [[nodiscard]] auto operator<(const Solution &other) const noexcept
-  {
-    if (path.empty()) { return false; }
-    if (path.size() != other.path.size()) { return path.size() > other.path.size(); }
-    if (cost != other.cost) { return cost < other.cost; }
-    if (bound != other.bound) { return bound < other.bound; }
-    return path[path.size() - 1] < other.path[other.path.size() - 1];
-  }
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -140,6 +131,59 @@ private:
     const auto cf = _matrix[f][t] >= _mins[f].second ? _mins[f].second : _mins[f].first;
     const auto ct = _matrix[f][t] >= _mins[t].second ? _mins[t].second : _mins[t].first;
     return (cf + ct) / 2;
+  }
+
+  /// @brief Returns whether the first solution is better than the second one
+  /// @param s1 First solution
+  /// @param s2 Second solution
+  /// @return True if the first solution is better than the second one
+  [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
+  {
+#ifdef DEBUG
+    std::cerr << "\nIsBetter:\n";
+    for (const auto &node : s1.path) { std::cerr << node << ' '; }
+    std::cerr << '\n';
+    for (const auto &node : s2.path) { std::cerr << node << ' '; }
+    std::cerr << '\n';
+#endif
+
+    if (s1.path.empty()) { return false; }
+    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
+    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
+    if (s1.bound != s2.bound) { return s1.bound < s2.bound; }
+
+    // Simulate all comparisons from the last node to the first one
+    auto b1 = s1.bound, b2 = s2.bound;
+    int idx1{ static_cast<int>(s1.path.size()) - 2 }, idx2{ static_cast<int>(s2.path.size()) - 2 };
+    while (idx1 >= 0 && idx2 >= 0) {
+      b1 = b1 - _matrix[s1.path[idx1]][s1.path[idx1 + 1]] + AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+      b2 = b2 - _matrix[s2.path[idx2]][s2.path[idx2 + 1]] + AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+      if (b1 != b2) {
+        if (b1 < b2) {
+          --idx1;
+        } else {
+          --idx2;
+        }
+      } else {
+        if (s1.path[idx1] != s2.path[idx2]) {
+          if (s1.path[idx1] < s2.path[idx2]) {
+            --idx1;
+          } else {
+            --idx2;
+          }
+        } else {
+          --idx1;
+          --idx2;
+        }
+      }
+
+#ifdef DEBUG
+      std::cerr << "b1: " << b1 << ", b2: " << b2 << '\n';
+      std::cerr << "idx1: " << idx1 << ", idx2: " << idx2 << '\n';
+#endif
+    }
+
+    return idx1 < idx2;
   }
 
 public:
