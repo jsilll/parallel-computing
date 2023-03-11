@@ -78,9 +78,10 @@ Solution Solver::Solve(const double max) const noexcept
     queue.push(initials[i]);
 
     // Process nodes in the priority queue until it is empty or a solution is found
+    std::size_t iterations = 0;
     while (!queue.empty()) {
       // Periodically update the thread-local solution with the current best solution
-      if (queue.size() % 1000 == 0) {
+      if (iterations % 1000 == 0) {
 #pragma omp critical
         {
           if (solution < tsolution) {
