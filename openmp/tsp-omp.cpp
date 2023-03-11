@@ -19,20 +19,25 @@ Solution Solver::Solve(const double max) const noexcept
 #pragma omp parallel
   {
     // Determine the number of threads and the current thread's ID
-    const int thread_id = omp_get_thread_num();
-    const int num_threads = omp_get_num_threads();
+    [[maybe_unused]] const int thread_id = omp_get_thread_num();
+    [[maybe_unused]] const int num_threads = omp_get_num_threads();
+    std::cerr << "Thread " + std::to_string(thread_id) + " of " + std::to_string(num_threads) + "\n";
 
     // The master thread and worker threads process nodes in the priority queue
     while (true) {
       // Get the node with the lowest bound
       PartialSolution current;
 
+      // If the queue is empty, the thread is done
+      // TODO: not really, need to wait for other threads
 #pragma omp critical(queue)
       {
         if (!queue.empty()) { current = queue.pop(); }
       }
       if (current.path.empty()) { break; }
 
+      // If the node's bound is higher than the solution cost, no better solution is possible
+      // TODO: not really true, need to wait for other threads
       bool done{ false };
 #pragma omp critical(solution)
       {
@@ -49,10 +54,7 @@ Solution Solver::Solve(const double max) const noexcept
           current.path.push_back(0);
 #pragma omp critical(solution)
           {
-            if (cost < solution.cost) {
-              solution = { cost, std::move(current.path) };
-#pragma omp flush(solution)
-            }
+            if (cost < solution.cost) { solution = { cost, std::move(current.path) }; }
           }
         }
       } else {
@@ -78,10 +80,8 @@ Solution Solver::Solve(const double max) const noexcept
         }
       }
     }
-
-    // Threads that finish need to wait for all other threads to finish
   }
 
   return solution;
-}// namespace tsp
+}
 }// namespace tsp

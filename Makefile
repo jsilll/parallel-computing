@@ -34,16 +34,16 @@ OBJS_MPI = $(patsubst %.cpp, %.o, $(SRCS_MPI))
 
 # Default Build
 all: CFLAGS += -O3
-all: $(EXEC_SER)
+all: $(EXEC_OMP)
 all: $(EXEC_DEF)
 
 # Debug Build
 debug: CFLAGS += -DDEBUG -g -O0
-debug: $(EXEC_SER) 
+debug: $(EXEC_OMP) 
 
 # Default Executable
 $(EXEC_DEF):
-	@cp $(EXEC_SER) $(EXEC_DEF)
+	@cp $(EXEC_OMP) $(EXEC_DEF)
 
 # Serial Executable
 $(EXEC_SER): $(OBJS_TSP)
