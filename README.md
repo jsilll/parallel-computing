@@ -61,10 +61,10 @@ The output file will be a text file with the following format:
 | [ex2](tests/input/ex2-40.in)                 | 0.0s             | 0.0s                     | -          |
 | [gen10](tests/input/gen10-20.in)             | 0.0s             | 0.0s                     | -          |
 | [gen15](tests/input/gen15-25.in)             | 0.1s             | 0.0s                     | -          |
-| [gen19](tests/input/gen19-23.in)             | 1.7s             | 0.4s                     | -          |
-| [gen20](tests/input/gen20-5000.in)           | 54.8s            | 13.2s                    | -          |
-| [gen22](tests/input/gen22-25000.in)          | 88.8s            | 18.3s                    | -          |
-| [gen24](tests/input/gen24-50000.in)          | 29.6s            | 3.6s                     | -          |
-| [gen26](tests/input/gen26-50000.in)          | 50.3s            | 12.7s                    | -          |
-| [gen30](tests/input/gen30-5000.in)           | 169.8s           | 47.8s                    | -          |
+| [gen19](tests/input/gen19-23.in)             | 1.7s             | 0.3s                     | -          |
+| [gen20](tests/input/gen20-5000.in)           | 54.8s            | 11.1s                    | -          |
+| [gen22](tests/input/gen22-25000.in)          | 88.8s            | 17.0s                    | -          |
+| [gen24](tests/input/gen24-50000.in)          | 29.6s            | 3.3s                     | -          |
+| [gen26](tests/input/gen26-50000.in)          | 50.3s            | 11.1s                    | -          |
+| [gen30](tests/input/gen30-5000.in)           | 169.8s           | 44.7s                    | -          |
 
