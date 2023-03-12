@@ -55,6 +55,15 @@ struct Solution
   {
     for (const auto &node : path) { hash = (hash << 1) ^ node; }
   }
+  /// @brief Overload of the operator== to compare two Solution structures
+  /// @param other The other Solution structure
+  /// @return True if both Solution structures are equal
+  [[nodiscard]] constexpr auto operator==(const Solution &other) const noexcept { return hash == other.hash; }
+  
+  /// @brief Overload of the operator!= to compare two Solution structures
+  /// @param other The other Solution structure
+  /// @return True if the Solution structures are not equal
+  [[nodiscard]] constexpr auto operator!=(const Solution &other) const noexcept { return hash != other.hash; }
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -144,7 +153,7 @@ private:
   [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
   {
     // If they are the same solution, s1 is not better
-    if (s1.hash == s2.hash) { return false; }
+    if (s1 == s2) { return false; }
 
     // If s1 is empty, s2 is certainly better or equal
     if (s1.path.empty()) { return false; }
