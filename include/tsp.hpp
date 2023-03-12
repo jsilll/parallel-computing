@@ -140,6 +140,7 @@ private:
   /// @param s1 First solution
   /// @param s2 Second solution
   /// @return True if the first solution is better than the second one
+  /// @note This function is meant to be used for comparing solutions out of order
   [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
   {
     // If they are the same solution, s1 is not better
