@@ -98,6 +98,12 @@ Solution Solver::Solve(const double max) const noexcept
                            + std::to_string(solution.cost) + "\n";
 #endif
             tsolution = solution;
+          } else if (IsBetter(tsolution, solution)) {
+#ifdef DEBUG
+            std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " found a better solution with "
+                           + std::to_string(tsolution.cost) + "\n";
+#endif
+            solution = tsolution;
           }
         }
       }
