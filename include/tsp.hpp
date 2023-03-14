@@ -55,11 +55,12 @@ struct Solution
   {
     for (const auto &node : path) { hash = (hash << 1) ^ node; }
   }
+
   /// @brief Overload of the operator== to compare two Solution structures
   /// @param other The other Solution structure
   /// @return True if both Solution structures are equal
   [[nodiscard]] constexpr auto operator==(const Solution &other) const noexcept { return hash == other.hash; }
-  
+
   /// @brief Overload of the operator!= to compare two Solution structures
   /// @param other The other Solution structure
   /// @return True if the Solution structures are not equal

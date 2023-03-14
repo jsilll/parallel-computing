@@ -69,7 +69,7 @@ Solution Solver::Solve(const double max) const noexcept
     auto tsolution = Solution();
 
     // Update the thread-local solution with the current best solution
-#pragma omp critical
+#pragma omp critical(solution)
     {
       tsolution = solution;
     }
@@ -84,7 +84,7 @@ Solution Solver::Solve(const double max) const noexcept
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
       if (++iterations % 1000 == 0) {
-#pragma omp critical
+#pragma omp critical(solution)
         {
           if (IsBetter(solution, tsolution)) {
             tsolution = solution;
@@ -129,7 +129,7 @@ Solution Solver::Solve(const double max) const noexcept
       }
     }
 
-#pragma omp critical
+#pragma omp critical(solution)
     {
       // Update the global solution with the thread-local solution in case it is better
       if (IsBetter(tsolution, solution)) { solution = tsolution; }
