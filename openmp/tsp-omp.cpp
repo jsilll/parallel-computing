@@ -104,9 +104,17 @@ Solution Solver::Solve(const double max) const noexcept
       if (current.path.size() == _matrix.size()) {
         // Compute the cost of the solution and update the solution if it is better
         const auto cost = current.cost + _matrix[current.path.back()][0];
-        if (cost < tsolution.cost) {
-          current.path.push_back(0);
-          tsolution = { cost, std::move(current.path) };
+        if (cost <= tsolution.cost) {
+          if (cost < tsolution.cost) {
+            current.path.push_back(0);
+            tsolution = { cost, std::move(current.path) };
+          } else {
+            // We need to handle this special case because in the parallel algorithm
+            // the solutions may not come in the same order as in the sequential one
+            current.path.push_back(0);
+            auto candidate = Solution(cost, std::move(current.path));
+            if (IsBetter(candidate, tsolution)) { tsolution = std::move(candidate); }
+          }
         }
       } else {
         // Expand the node by considering all unvisited neighbors
