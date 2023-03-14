@@ -156,9 +156,6 @@ private:
     // If they are the same solution, s1 is not better
     if (s1 == s2) { return false; }
 
-    // If s1 is empty, s2 is certainly better or equal
-    if (s1.path.empty()) { return false; }
-
     // Prefer the one that is more complete
     if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
 
@@ -168,9 +165,8 @@ private:
     // Simulate all priority queue comparisons
     // to see which one is assigned as the best solution first
     int idx1{ 0 }, idx2{ 0 };
+    auto b1 = _lower_bound, b2 = _lower_bound;
     const auto max = static_cast<int>(s1.path.size()) - 1;
-    auto b1 = _lower_bound + _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
-    auto b2 = _lower_bound + _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
     while (true) {
       bool s1_better{ false };
       if (b1 != b2) {
@@ -191,13 +187,11 @@ private:
 #endif
 
       if (s1_better) {
-        ++idx1;
-        if (idx1 == max) { break; }
         b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+        if (++idx1 == max) { break; }
       } else {
-        ++idx2;
-        if (idx2 == max) { break; }
         b2 += _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+        if (++idx2 == max) { break; }
       }
     }
 
