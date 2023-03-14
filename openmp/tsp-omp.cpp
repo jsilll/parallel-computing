@@ -62,18 +62,9 @@ Solution Solver::Solve(const double max) const noexcept
   auto initials = std::vector<PartialSolution>();
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
-#ifdef DEBUG
-  std::cerr << "Initial partial solutions loaded size: " + std::to_string(initials.size()) + "\n";
-#endif
-
 // Process partial solutions in parallel
 #pragma omp parallel for schedule(dynamic)
   for (std::size_t i = 0; i < initials.size(); ++i) {
-#ifdef DEBUG
-    std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " started with a path of size "
-                   + std::to_string(initials[i].path.size()) + "\n";
-#endif
-
     // Initialize the thread-local solution
     auto tsolution = Solution();
 
@@ -91,20 +82,13 @@ Solution Solver::Solve(const double max) const noexcept
     std::size_t iterations{ 0 };
     while (!queue.empty()) {
       // Periodically update the thread-local solution with the current best solution
+      // otherwise, in case the best solution is ours, update the global one.
       if (++iterations % 1000 == 0) {
 #pragma omp critical
         {
           if (IsBetter(solution, tsolution)) {
-#ifdef DEBUG
-            std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " updated local solution with "
-                           + std::to_string(solution.cost) + "\n";
-#endif
             tsolution = solution;
           } else if (IsBetter(tsolution, solution)) {
-#ifdef DEBUG
-            std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " found a better solution with "
-                           + std::to_string(tsolution.cost) + "\n";
-#endif
             solution = tsolution;
           }
         }
@@ -114,13 +98,7 @@ Solution Solver::Solve(const double max) const noexcept
       auto current = queue.pop();
 
       // If the node's bound is higher than the solution cost, no better solution is possible
-      if (current.bound >= tsolution.cost) {
-#ifdef DEBUG
-        std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " stopped with " + std::to_string(queue.size())
-                       + " nodes in its queue\n";
-#endif
-        break;
-      }
+      if (current.bound >= tsolution.cost) { break; }
 
       // If the node's path includes all nodes, it is a complete solution
       if (current.path.size() == _matrix.size()) {
@@ -154,13 +132,7 @@ Solution Solver::Solve(const double max) const noexcept
 #pragma omp critical
     {
       // Update the global solution with the thread-local solution in case it is better
-      if (IsBetter(tsolution, solution)) {
-#ifdef DEBUG
-        std::cerr << "Thread " + std::to_string(omp_get_thread_num()) + " found a better solution with "
-                       + std::to_string(tsolution.cost) + "\n";
-#endif
-        solution = tsolution;
-      }
+      if (IsBetter(tsolution, solution)) { solution = tsolution; }
     }
   }
 
