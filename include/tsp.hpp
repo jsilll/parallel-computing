@@ -164,14 +164,6 @@ private:
     // Prefer the one that is cheaper
     if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
 
-#ifdef DEBUG
-    std::cerr << "\nIsBetter:\n";
-    for (const auto &node : s1.path) { std::cerr << node << ' '; }
-    std::cerr << '\n';
-    for (const auto &node : s2.path) { std::cerr << node << ' '; }
-    std::cerr << '\n';
-#endif
-
     // Simulate all priority queue comparisons
     // to see which one is assigned as the best solution first
     int idx1{ 0 }, idx2{ 0 };
@@ -197,10 +189,6 @@ private:
         if (idx2 == max) { break; }
         b2 = _lower_bound + _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
       }
-
-#ifdef DEBUG
-      std::cerr << "b1: " << b1 << ", b2: " << b2 << '\n';
-#endif
     }
 
     return idx1 == max;
