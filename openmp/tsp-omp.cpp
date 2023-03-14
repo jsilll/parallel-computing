@@ -56,6 +56,9 @@ Solution Solver::Solve(const double max) const noexcept
   }
 
   // Load the initial partial solutions into a vector
+  // Here the order is important, earlier partial solutions
+  // are processed first because they have a lower bound
+  // which means they are more likely to contain a solution
   auto initials = std::vector<PartialSolution>();
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
