@@ -1,4 +1,3 @@
-# Questions
-- Reduce on solution (OpenMP)? (still not solved)
-- Fazer o double #prama omp critical é a unica maneira de fazer share da solution? 
-- Como escolher a melhor final solution? Depende da heuristica e por isso depende do grafo em si e não só das soluções finais.
+# TODO
+- Testar diferentes min_size para a queue inicial
+- Testar diferentes periodos de polling das solucoes + tornar variavel com o numero de omp_num_threads??
