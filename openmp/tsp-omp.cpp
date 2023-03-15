@@ -10,6 +10,8 @@ namespace tsp {
 
 Solution Solver::Solve(const double max) const noexcept
 {
+  // -- Serial --
+
   // Initialize the solution with the maximum possible cost and an empty path
   auto solution = Solution(max, {});
 
@@ -55,11 +57,14 @@ Solution Solver::Solve(const double max) const noexcept
     }
   }
 
+  // -- Parallel --
+
   // Load the initial partial solutions into a vector
   // Here the order is important, earlier partial solutions
-  // are processed first because they have a lower bound
+  // are processed first because they have a lower lower bound
   // which means they are more likely to contain a solution
   auto initials = std::vector<PartialSolution>();
+  initials.reserve(queue.size());
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
 // Process partial solutions in parallel
