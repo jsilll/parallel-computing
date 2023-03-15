@@ -140,7 +140,7 @@ Solution Solver::Solve(const double max) const noexcept
 #pragma omp critical(solution)
     {
       // Update the global solution with the thread-local solution in case it is better
-      if (IsBetter(tsolution, solution)) { solution = tsolution; }
+      if (IsBetter(tsolution, solution)) { solution = std::move(tsolution); }
     }
   }
 
