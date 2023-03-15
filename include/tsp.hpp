@@ -177,15 +177,6 @@ private:
         }
       }
 
-#ifdef DEBUG
-      if (s1.hash == 208208958 and s2.hash == 10597322) {
-        std::cerr << "idx1: " << idx1 << ", idx2: " << idx2 << '\n';
-        std::cerr << "node1: " << s1.path[idx1] << ", node2: " << s2.path[idx2] << '\n';
-        std::cerr << "b1: " << b1 << ", b2: " << b2 << '\n';
-        std::cerr << "s1_better: " << s1_better << '\n';
-      }
-#endif
-
       if (s1_better) {
         b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
         if (++idx1 == max) { break; }
