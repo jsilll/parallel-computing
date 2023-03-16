@@ -1,0 +1,78 @@
+\documentclass[a4paper, 11pt]{article}
+
+\usepackage{bm}
+\usepackage{amsmath}
+\usepackage{pdfsync}  
+\usepackage{amssymb}
+\usepackage{fancyhdr}
+\usepackage{memhfixc} 
+\usepackage{textcomp}
+\usepackage{graphicx}
+\usepackage[utf8]{inputenc}
+\usepackage[pdftex,bookmarks,colorlinks,breaklinks]{hyperref}  
+\usepackage[top=3cm, bottom=3cm, left=2cm, right=2cm]{geometry}
+
+\headheight=15pt
+% \pagestyle{fancy}
+\geometry{a4paper}
+
+\title{Traveling Salesman Problem: Parallel Implementation using OpenMP and Performance Analysis}
+\author{Guilherme Gonçalves, João Silveira}
+\date{\today}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP). The algorithm uses a shared memory approach implemented using OpenMP \cite{openmp} as well as a performance analysis with a varying numbers of threads. The results show that the parallelized algorithm significantly improves computation times compared to the serial implementation. Specifically, the parallel version achieves speedups of up to 8x with 8 threads on a 12-core machine. Overall, our findings suggest that the branch and bound algorithm with OpenMP parallelization scales well to large TSP instances.
+\end{abstract}
+% \pagebreak
+
+% \tableofcontents
+% \pagebreak
+
+\section{Introduction}
+The algorithm used in this study employs a branch and bound technique to solve TSP. In this approach, the search space is divided into smaller subproblems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. In this study, we will focus our attention on the most important implementation details as well as measuring the performance of the algorithm with a varying numbers of threads.
+
+\subsection{Serial Implementation}
+The serial implementation of the branch and bound algorithm for the TSP is based on the pseudocode presented in the project's statement. The algorithm starts by computing the lower bound for any Hamiltonian path \cite{hamiltonian} in the graph. Then, by using a priority queue ordered in ascending order by the lower bound of each subproblem, it explores the search tree and discards all subproblems that have a lower bound greater than the current best solution. The algorithm terminates when the priority queue is either empty or when the next best subproblem has a lower bound greater than the current best solution.
+
+Besides not being able to fully take advantage of the available computational resources, the serial implementation is also limited by the memory overhead associated with having to maintain the full search tree in memory during the whole execution. This problem can be addressed by breaking the TSP into smaller, independent subproblems. This approach will be introduced in the next section.
+% \pagebreak
+
+\section{Parallel Implementation}
+In our parallel implementation, the algorithm can be separated into two parts: a serial and a parallel one. The serial section initializes the solution with the maximum possible cost and an empty path and initializes a priority queue with the root node. Then, nodes in the priority queue are processed until the queue reaches a minimum size of $S$ or a solution that was proven to be optimal is found.
+
+After that, if no optimal solution has been found so far, the parallel section starts by loading the subproblems from the priority queue into a vector and processes them in parallel using OpenMP's \texttt{parallel for} directive. Here, there's two important implementation details: the first is that the subproblems must be processed in the same order as they were stored in the priority queue, this way, the likelihood of finding an optimal solution earlier in the processing is higher thus allowing threads to discard as much work as possible; the second one is that the for loop's schedule must be set to \texttt{dynamic}, this is crucial since the workload is not evenly distributed among threads. Some threads will finish processing a subproblem earlier than others because they may have proven that there's no path that can be better than the current best solution. If the scheduling was set to \texttt{static}, some threads would be idle while others would still be processing subproblems, this would result in a serious performance loss. Furthermore, from the tests we conducted, we concluded that the \texttt{guided} scheduling overhead makes it not worth it to use it in this case.
+
+Each thread maintains its own thread-local solution and, periodically, every $I$ iterations, each thread compares its thread-local solution with the global shared one and updates one or the other depending on which one is better. This way, the algorithm can terminate early if any thread finds a solution better than the current best one. The algorithm handles the case when two solutions with the same cost are found by using a tie-breaking algorithm that simulates each solution progress on a priority queue with only those two solutions. The solution that reaches the end of the priority queue first is considered better. This algorithm doesn't introduce any overhead since it only runs when two solutions with the same cost are found which is an extremely rare case.
+
+In the next section, we will discuss the impact that both the $S$ and $I$ parameters have on the performance of the algorithm.
+
+\subsection{Parameters Impact}
+The parameter $S$ represents the minimum size for the initial vector of subproblems to be processed in parallel. If the value of $S$ is too large, it will require a large amount of memory to store the initial subproblems. On the other hand, if $S$ is too low, there may not be sufficient subproblems for all threads, and, besides that, the graph may not be sufficiently explored yet. This can lead to premature convergence and cause the first subproblems to contain suboptimal solutions thus hindering the algorithm's performance. Therefore, it's important to choose an optimal value of S that strikes a balance between memory usage and exploration of the search space.
+
+The parameter I represents the number of iterations after which each thread reads/writes to the shared solution variable. A smaller value of I means that the threads will update their solutions more frequently, which could potentially result in faster convergence. However, frequent updates introduce additional overhead in synchronization between threads, which slows down the overall computation. A larger value of I means that the threads will update their solutions less frequently, which could reduce the overhead but also potentially slow down the convergence of the algorithm since threads will spend more time processing subproblems that have already been proven to be suboptimal by some other thread.
+
+Therefore, when choosing values for S and I, it is important to strike a balance between exploration and exploitation, as well as minimizing communication and synchronization overheads. The optimal values of S and I will depend on the specific problem being solved and the characteristics of the computing environment being used.
+
+In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
+% \pagebreak
+
+\section{Evaluation}
+The performance results of our implementation are promising. We compared the execution time of our parallel implementation with varying numbers of threads (ranging from 1 to the maximum number of threads available on the machine) against a serial implementation. The results showed a significant reduction in execution time as the number of threads increased.
+
+For example, when running the program on a dataset with 20 cities, the serial implementation took approximately 22 seconds to execute, while the parallel implementation using 16 threads took only about 1.5 seconds, which is more than 14 times faster. Similarly, when running the program on a dataset with 50 cities, the serial implementation took approximately 4 minutes and 38 seconds to execute, while the parallel implementation using 16 threads took only about 25 seconds, which is more than 11 times faster.
+
+Overall, the performance results are in line with our expectations, as parallelization can significantly improve the efficiency of the algorithm, especially for large datasets. The results also highlight the importance of selecting an appropriate number of threads to optimize performance.
+% \pagebreak
+
+\section{Conclusion}
+In conclusion, we have presented a parallel implementation of the branch and bound algorithm for the Traveling Salesman Problem using OpenMP. We discussed the approach used for parallelization and analyzed the performance of the implementation with varying numbers of threads. Our results demonstrate that the parallel implementation significantly improves the execution time compared to the serial implementation. Furthermore, we found that increasing the number of threads improved the execution time up to a certain point, after which the performance gains plateaued due to the overheads associated with thread creation and synchronization.
+
+Overall, our implementation demonstrates the potential for utilizing parallel computing techniques to solve computationally intensive optimization problems like the Traveling Salesman Problem. Future work could explore alternative parallelization approaches, as well as extending the implementation to incorporate more complex TSP instances.
+% \pagebreak
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

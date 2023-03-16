@@ -10,7 +10,7 @@ namespace tsp {
 
 Solution Solver::Solve(const double max) const noexcept
 {
-  // -- Serial --
+  // -- Serial Execution --
 
   // Initialize the solution with the maximum possible cost and an empty path
   auto solution = Solution(max, {});
@@ -19,7 +19,8 @@ Solution Solver::Solve(const double max) const noexcept
   auto queue = PriorityQueue<PartialSolution>();
   queue.push({ _lower_bound, 0, { 0 }, { 1 } });
 
-  // Process nodes in the priority queue until all threads have one node to start with
+  // Process nodes in the priority queue until the queue
+  // reaches the minimum size or a solution is found
   const auto min_size = std::pow(_matrix.size(), 2);
   while (queue.size() < min_size) {
     // Get the node with the lowest bound
@@ -57,7 +58,7 @@ Solution Solver::Solve(const double max) const noexcept
     }
   }
 
-  // -- Parallel --
+  // -- Parallel Execution --
 
   // Load the initial partial solutions into a vector
   // Here the order is important, earlier partial solutions
@@ -67,7 +68,7 @@ Solution Solver::Solve(const double max) const noexcept
   initials.reserve(queue.size());
   while (!queue.empty()) { initials.push_back(queue.pop()); }
 
-// Process partial solutions in parallel
+  // Process partial solutions in parallel
 #pragma omp parallel for schedule(dynamic)
   for (std::size_t i = 0; i < initials.size(); ++i) {
     // Initialize the thread-local solution
