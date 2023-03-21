@@ -1,6 +1,7 @@
 \documentclass[a4paper, 11pt]{article}
 
 \usepackage{bm}
+\usepackage{float}
 \usepackage{amsmath}
 \usepackage{pdfsync}  
 \usepackage{amssymb}
@@ -11,8 +12,6 @@
 \usepackage[utf8]{inputenc}
 \usepackage[top=3cm, bottom=3cm, left=2cm, right=2cm]{geometry}
 \usepackage[pdftex, bookmarks, colorlinks, breaklinks]{hyperref}  
-\usepackage{float}
-\graphicspath{ {./figures/} }
 
 \headheight=15pt
 \pagestyle{fancy}
@@ -24,9 +23,13 @@
 	citecolor=blue,
 }
 
+\graphicspath{ {./figures/} }
+	
 \title{Traveling Salesman Problem: Parallel Implementation using OpenMP and Performance Analysis}
 \author{Guilherme Gonçalves, João Silveira}
 \date{\today}
+
+% Document Start
 
 \begin{document}
 \maketitle
@@ -64,34 +67,22 @@ Therefore, when choosing values for S and I, it is important to strike a balance
 
 In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
 \section{Evaluation}
-
 \begin{figure}[H]
-\centering
-
-\includegraphics[scale=.30]{serial.png}
-\caption{Execution times for the serial implementation}
-
+	\centering
+	\includegraphics[scale=.50]{threads.png}
+	\caption{Execution times for the openMP implementation varying the number of threads}
 \end{figure}
 
 \begin{figure}[H]
-\centering
-
-\includegraphics[scale=.30]{threads.png}
-\caption{Execution times for the openMP implementation varying the number of threads}
+	\centering
+	\includegraphics[scale=.50]{communication.png}
+	\caption{Execution times for the openMP implementation varying the I}
 \end{figure}
 
 \begin{figure}[H]
-\centering
-
-\includegraphics[scale=.30]{communication.png}
-\caption{Execution times for the openMP implementation varying the I}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[scale=.30]{tasks.png}
-\caption{Execution times for the openMP implementation varying the S}
-
+	\centering
+	\includegraphics[scale=.50]{tasks.png}
+	\caption{Execution times for the openMP implementation varying the S}
 \end{figure}
 
 The performance results of our implementation are promising. We compared the execution time of our parallel implementation with varying numbers of threads (ranging from 1 to the maximum number of threads available on the machine) against a serial implementation. The results showed a significant reduction in execution time as the number of threads increased. The tests were ran on a Linux computer with a $Intel(R) Core(TM) i5-10500 CPU$, 12 cores and 16 GB of RAM.
@@ -102,9 +93,9 @@ Overall, the performance results are in line with our expectations, as paralleli
 
 We are still left with analyzing the impact of the values that we hard coded into our implementation, those being S and I. Taking a look at the S value first, we decided to set it to the values $p$, $10p$, $100p$, $|V|$ and $|V|^2$, where p is the number of threads that are running the program and $|V|$ is the number of vertices in the graph. Every single one of these tests was ran with 4 threads (to ensure that the number of threads doesn't compromise our conclusions regarding these parameters).
 
- We can see that the more initial nodes that we have in the queue, the better the performance that we have. In another words, having $100p$ initial nodes out performs $p$ and $10p$. The same can be said regarding having $|V|$ and $|V|^2$ nodes. This is in line with our expectations, due to the fact that with fewer initial nodes, fewer sub problems would have been discarded or placed further down in the queue, thus forcing the dynamic scheduler to distribute unnecessary sub problems to the threads. Finally, the performance of $|V|^2$ and $100p$ are really similar. There are tests were one is better than the other and the contrary is also true. However, the time differences are all approximately 1 second. 
+We can see that the more initial nodes that we have in the queue, the better the performance that we have. In another words, having $100p$ initial nodes out performs $p$ and $10p$. The same can be said regarding having $|V|$ and $|V|^2$ nodes. This is in line with our expectations, due to the fact that with fewer initial nodes, fewer sub problems would have been discarded or placed further down in the queue, thus forcing the dynamic scheduler to distribute unnecessary sub problems to the threads. Finally, the performance of $|V|^2$ and $100p$ are really similar. There are tests were one is better than the other and the contrary is also true. However, the time differences are all approximately 1 second.
 
- Moving on to the I parameter, we decided to test with the values 250, 500, 1000, 5000 and 10000. We arrived at the conclusion that all values have almost no difference in performance, with the difference in times being of the order of magnitude of tenths of a second. Bearing this in mind, we can suspect that the differences are due to the computer itself and not the algorithm (the locking of critical sections or allowing a thread to do unnecessary work). However, there's still an outlier in the results, as running with I equal to 10000 and 30 cities results in a worse performance (40 seconds) that could be a consequence of wasted work by the threads.
+Moving on to the I parameter, we decided to test with the values 250, 500, 1000, 5000 and 10000. We arrived at the conclusion that all values have almost no difference in performance, with the difference in times being of the order of magnitude of tenths of a second. Bearing this in mind, we can suspect that the differences are due to the computer itself and not the algorithm (the locking of critical sections or allowing a thread to do unnecessary work). However, there's still an outlier in the results, as running with I equal to 10000 and 30 cities results in a worse performance (40 seconds) that could be a consequence of wasted work by the threads.
 
 \section{Conclusion}
 In conclusion, we have presented a parallel implementation of the branch and bound algorithm for the Traveling Salesman Problem using OpenMP. We discussed the approach used for parallelization and analyzed the performance of the implementation with varying numbers of threads. Our results demonstrate that the parallel implementation significantly improves the execution time compared to the serial implementation. Furthermore, we found that increasing the number of threads improved the execution time up to a certain point, after which the performance gains plateaued due to the overheads associated with thread creation and synchronization.
