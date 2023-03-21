@@ -1,3 +1,4 @@
+% Document Setup
 \documentclass[a4paper, 11pt]{article}
 
 \usepackage{bm}
@@ -9,6 +10,7 @@
 \usepackage{memhfixc} 
 \usepackage{textcomp}
 \usepackage{graphicx}
+\usepackage{booktabs}
 \usepackage[utf8]{inputenc}
 \usepackage[top=3cm, bottom=3cm, left=2cm, right=2cm]{geometry}
 \usepackage[pdftex, bookmarks, colorlinks, breaklinks]{hyperref}  
@@ -23,14 +25,15 @@
 	citecolor=blue,
 }
 
-\graphicspath{ {./figures/} }
-	
+% Figures
+\graphicspath{{./figures/}}
+ 
+% Title, Author, Date
 \title{Traveling Salesman Problem: Parallel Implementation using OpenMP and Performance Analysis}
 \author{Guilherme Gonçalves, João Silveira}
 \date{\today}
 
 % Document Start
-
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -66,6 +69,7 @@ The parameter I represents the number of iterations after which each thread read
 Therefore, when choosing values for S and I, it is important to strike a balance between exploration and exploitation, as well as minimizing communication and synchronization overheads. The optimal values of S and I will depend on the specific problem being solved and the characteristics of the computing environment being used.
 
 In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
+
 \section{Evaluation}
 \begin{figure}[H]
 	\centering
@@ -79,11 +83,22 @@ In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is t
 	\caption{Execution times for the openMP implementation varying the I}
 \end{figure}
 
-\begin{figure}[H]
-	\centering
-	\includegraphics[scale=.50]{tasks.png}
-	\caption{Execution times for the openMP implementation varying the S}
-\end{figure}
+\begin{table}[H]
+	\begin{center}
+		\begin{tabular}{lrrrr}
+			\toprule
+			Instance       & 1 Thread & 2 Threads & 4 Threads & 8 Threads \\
+			\midrule
+			gen20-5000.in  & 1.61     & 2.83      & 4.76      & 4.26      \\
+			gen22-25000.in & 1.77     & 2.94      & 4.74      & 3.41      \\
+			gen24-50000.in & 1.73     & 4.45      & 7.52      & 8.07      \\
+			gen26-50000.in & 1.30     & 2.31      & 3.88      & 3.84      \\
+			gen30-5000.in  & 0.77     & 1.62      & 3.40      & 3.97      \\
+			\bottomrule
+		\end{tabular}
+		\caption{Execution times for the openMP implementation varying the I}
+	\end{center}
+\end{table}
 
 The performance results of our implementation are promising. We compared the execution time of our parallel implementation with varying numbers of threads (ranging from 1 to the maximum number of threads available on the machine) against a serial implementation. The results showed a significant reduction in execution time as the number of threads increased. The tests were ran on a Linux computer with a $Intel(R) Core(TM) i5-10500 CPU$, 12 cores and 16 GB of RAM.
 

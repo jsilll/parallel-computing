@@ -10,6 +10,11 @@ namespace tsp {
 
 Solution Solver::Solve(const double max) const noexcept
 {
+  // -- Constants --
+
+  const auto COMMUNICATION_PERIOD = 1000;
+  const auto MIN_QUEUE_SIZE = std::pow(_matrix.size(), 2);
+
   // -- Serial Execution --
 
   // Initialize the solution with the maximum possible cost and an empty path
@@ -21,8 +26,7 @@ Solution Solver::Solve(const double max) const noexcept
 
   // Process nodes in the priority queue until the queue
   // reaches the minimum size or a solution is found
-  const auto min_size = std::pow(_matrix.size(), 2);
-  while (queue.size() < min_size) {
+  while (queue.size() < MIN_QUEUE_SIZE) {
     // Get the node with the lowest bound
     auto current = queue.pop();
 
@@ -89,7 +93,7 @@ Solution Solver::Solve(const double max) const noexcept
     while (!queue.empty()) {
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
-      if (++iterations % 1000 == 0) {
+      if (++iterations % COMMUNICATION_PERIOD == 0) {
 #pragma omp critical(solution)
         {
           if (IsBetter(solution, tsolution)) {
