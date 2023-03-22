@@ -26,7 +26,7 @@
 }
 
 % Figures
-\graphicspath{{./figures/}}
+\graphicspath{{figures}}
  
 % Title, Author, Date
 \title{Traveling Salesman Problem: Parallel Implementation using OpenMP and Performance Analysis}
@@ -73,14 +73,14 @@ In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is t
 \section{Evaluation}
 \begin{figure}[H]
 	\centering
-	\includegraphics[scale=.50]{threads.png}
-	\caption{Execution times for the openMP implementation varying the number of threads}
+	\includegraphics[scale=.50]{tasks.png}
+	\caption{Execution times for the OpenMP implementation for different $S$ values}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
 	\includegraphics[scale=.50]{communication.png}
-	\caption{Execution times for the openMP implementation varying the I}
+	\caption{Execution times for the OpenMP implementation for different $I$ values}
 \end{figure}
 
 \begin{table}[H]
@@ -96,7 +96,7 @@ In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is t
 			gen30-5000.in  & 0.77     & 1.62      & 3.40      & 3.97      \\
 			\bottomrule
 		\end{tabular}
-		\caption{Execution times for the openMP implementation varying the I}
+		\caption{Speedups for the OpenMP implementation with $S=|V|^2$ and $I=1000$ relative to the serial implementation}
 	\end{center}
 \end{table}
 
