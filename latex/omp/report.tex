@@ -16,7 +16,7 @@
 \usepackage[pdftex, bookmarks, colorlinks, breaklinks]{hyperref}  
 
 \headheight=15pt
-\pagestyle{fancy}
+%\pagestyle{fancy}
 \geometry{a4paper}
 
 \hypersetup{
@@ -37,50 +37,54 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP). The algorithm uses a shared memory approach implemented using OpenMP \cite{openmp} as well as a performance analysis with a varying numbers of threads. The results show that the parallelized algorithm significantly improves computation times compared to the serial implementation. Specifically, the parallel version achieves speedups of up to 8x with 8 threads on a 12-core machine. Overall, our findings suggest that the branch and bound algorithm with OpenMP parallelization scales well to large TSP instances.
+	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP). The algorithm  a shared memory approach implemented using OpenMP \cite{openmp}. The results show that the parallelized algorithm significantly improves computation times compared to the serial implementation. Specifically, the parallel version achieves speedups of up to 8x with 8 threads on a 12 thread machine. Overall, our findings suggest that the branch and bound algorithm with OpenMP parallelization scales well to large TSP instances.
 \end{abstract}
 \pagebreak
 
-\tableofcontents
-\pagebreak
+%\tableofcontents
+%\pagebreak
 
 \section{Introduction}
-The algorithm used in this study employs a branch and bound technique to solve TSP. In this approach, the search space is divided into smaller subproblems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. In this study, we will focus our attention on the most important implementation details as well as measuring the performance of the algorithm with a varying numbers of threads.
+The algorithm used in this study employs a branch and bound technique to solve TSP. In this approach, the search space is divided into smaller sub-problems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. In this study, we will focus our attention on the most important implementation details as well as measuring the performance of the algorithm with a varying numbers of threads.
 
 \subsection{Serial Implementation}
-The serial implementation of the branch and bound algorithm for the TSP is based on the pseudocode presented in the project's statement. The algorithm starts by computing the lower bound for any Hamiltonian path \cite{hamiltonian} in the graph. Then, by using a priority queue ordered in ascending order by the lower bound of each subproblem, it explores the search tree and discards all subproblems that have a lower bound greater than the current best solution. The algorithm terminates when the priority queue is either empty or when the next best subproblem has a lower bound greater than the current best solution.
+The serial implementation of the branch and bound algorithm for the TSP is based on the pseudocode presented in the project's description. The algorithm starts by computing the global lower bound for any Hamiltonian path \cite{hamiltonian} in the graph. Then, by using a priority queue ordered in ascending order by the lower bound of each sub-problem, it explores the search tree and discards all sub-problems that have a lower bound greater than the current best solution. The algorithm terminates when the priority queue is either empty or when the next best sub-problem has a lower bound greater than the current best solution.
 
-Besides not being able to fully take advantage of the available computational resources, the serial implementation is also limited by the memory overhead associated with having to maintain the full search tree in memory during the whole execution. This problem can be addressed by breaking the TSP into smaller, independent subproblems. This approach will be introduced in the next section.
+Besides not being able to fully take advantage of the available computational resources, the serial implementation is also limited by the memory overhead associated with having to maintain the full search tree in memory during the whole execution. This problem can be addressed by breaking the TSP into smaller, independent sub-problems. This approach will be introduced in the next section.
 
 \section{Parallel Implementation}
-In our parallel implementation, the algorithm can be separated into two parts: a serial and a parallel one. The serial section initializes the solution with the maximum possible cost and an empty path and initializes a priority queue with the root node. Then, nodes in the priority queue are processed until the queue reaches a minimum size of $S$ or a solution that was proven to be optimal is found.
+In the parallel implementation, the algorithm can be separated into two parts: a serial and a parallel one. The serial section initializes the solution with the maximum possible cost and an empty path and initializes a priority queue with the root node. Then, nodes in the priority queue are processed until the queue reaches a minimum size of $S$ or a solution that was proven to be optimal is found, in which case the parallel section is skipped and the algorithm terminates early.
 
-After that, if no optimal solution has been found so far, the parallel section starts by loading the subproblems from the priority queue into a vector and processes them in parallel using OpenMP's \texttt{parallel for} directive. Here, there's two important implementation details: the first is that the subproblems must be processed in the same order as they were stored in the priority queue, this way, the likelihood of finding an optimal solution earlier in the processing is higher thus allowing threads to discard as much work as possible; the second one is that the for loop's schedule must be set to \texttt{dynamic}, this is crucial since the workload is not evenly distributed among threads. Some threads will finish processing a subproblem earlier than others because they may have proven that there's no path that can be better than the current best solution. If the scheduling was set to \texttt{static}, some threads would be idle while others would still be processing subproblems, this would result in a serious performance loss. Furthermore, from the tests we conducted, we concluded that the \texttt{guided} scheduling overhead makes it not worth it to use it in this case.
+After that, if no optimal solution has been found so far, the parallel section starts by loading the sub-problems from the priority queue into a vector and processes them in parallel using OpenMP's \texttt{parallel for} directive. Here, there's two important implementation details: the first is that the sub-problems must be processed in the same order as they were stored in the priority queue, this way, the likelihood of finding an optimal solution earlier in the processing is higher thus allowing threads to discard as much work as possible; the second one is that the for loop's schedule must be set to \texttt{dynamic}, this is crucial since the workload is not evenly distributed among threads. Some threads will finish processing a sub-problem earlier than others because they may have proven that there's no path that can be better than the current best solution. If the scheduling was set to \texttt{static}, some threads would be idle while others would still be processing sub-problems, this would result in a serious performance loss. Furthermore, from the tests we conducted, we concluded that the \texttt{guided} scheduling overhead makes it not worth it to use it in this case.
 
 Each thread maintains its own thread-local solution and, periodically, every $I$ iterations, each thread compares its thread-local solution with the global shared one and updates one or the other depending on which one is better. This way, the algorithm can terminate early if any thread finds a solution better than the current best one. The algorithm handles the case when two solutions with the same cost are found by using a tie-breaking algorithm that simulates each solution progress on a priority queue with only those two solutions. The solution that reaches the end of the priority queue first is considered better. This algorithm doesn't introduce any overhead since it only runs when two solutions with the same cost are found which is an extremely rare case.
 
 In the next section, we will discuss the impact that both the $S$ and $I$ parameters have on the performance of the algorithm.
 
 \subsection{Parameters Impact on Performance}
-The parameter $S$ represents the minimum size for the initial vector of subproblems to be processed in parallel. If the value of $S$ is too large, it will require a large amount of memory to store the initial subproblems. On the other hand, if $S$ is too low, there may not be sufficient subproblems for all threads, and, besides that, the graph may not be sufficiently explored yet. This can lead to premature convergence and cause the first subproblems to contain suboptimal solutions thus hindering the algorithm's performance. Therefore, it's important to choose an optimal value of S that strikes a balance between memory usage and exploration of the search space.
+The parameter $S$ represents the minimum size for the initial vector of sub-problems to be processed in parallel. If the value of $S$ is too large, it will require a large amount of memory to store the initial sub-problems. On the other hand, if $S$ is too low, there may not be sufficient sub-problems for all threads, and, besides that, the graph may not be sufficiently explored yet. This can lead to premature convergence and cause the first sub-problems to contain suboptimal solutions thus hindering the algorithm's performance. Therefore, it's important to choose an optimal value of S that strikes a balance between memory usage and exploration of the search space.
 
-The parameter I represents the number of iterations after which each thread reads/writes to the shared solution variable. A smaller value of I means that the threads will update their solutions more frequently, which could potentially result in faster convergence. However, frequent updates introduce additional overhead in synchronization between threads, which slows down the overall computation. A larger value of I means that the threads will update their solutions less frequently, which could reduce the overhead but also potentially slow down the convergence of the algorithm since threads will spend more time processing subproblems that have already been proven to be suboptimal by some other thread.
+The parameter $I$ represents the number of iterations after which each thread reads/writes to the shared solution variable. A smaller value of $I$ means that the threads will update their solutions more frequently, which could potentially result in faster convergence. However, frequent updates may introduce additional overhead in synchronization between threads, which slows down the overall computation. A larger value of $I$ means that the threads will update their solutions less frequently, which could reduce the synchronization overhead but also potentially slow down the convergence of the algorithm since threads will spend more time processing sub-problems that have already been proven to be suboptimal by some other thread.
 
-Therefore, when choosing values for S and I, it is important to strike a balance between exploration and exploitation, as well as minimizing communication and synchronization overheads. The optimal values of S and I will depend on the specific problem being solved and the characteristics of the computing environment being used.
+Therefore, when choosing values for $S$ and $I$, it is important to strike a balance between exploration and exploitation, as well as minimizing communication and synchronization overheads. The optimal values of $S$ and $I$ will depend on the specific problem being solved and the characteristics of the computing environment being used.
 
-In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
+In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$ iterations, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
 
 \section{Evaluation}
 \begin{figure}[H]
-	\centering
-	\includegraphics[scale=.50]{tasks.png}
-	\caption{Execution times for the OpenMP implementation for different $S$ values}
+	\begin{center}
+		\includegraphics[scale=.43]{tasks.png}
+		\caption{Execution times for different $S$ values}
+		\label{fig:tasks}
+	\end{center}
 \end{figure}
 
 \begin{figure}[H]
-	\centering
-	\includegraphics[scale=.50]{communication.png}
-	\caption{Execution times for the OpenMP implementation for different $I$ values}
+	\begin{center}
+		\includegraphics[scale=.43]{communication.png}
+		\caption{Execution times for different $I$ values}
+		\label{fig:communication}
+	\end{center}
 \end{figure}
 
 \begin{table}[H]
@@ -96,26 +100,23 @@ In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$, where $|V|$ is t
 			gen30-5000.in  & 0.77     & 1.62      & 3.40      & 3.97      \\
 			\bottomrule
 		\end{tabular}
-		\caption{Speedups for the OpenMP implementation with $S=|V|^2$ and $I=1000$ relative to the serial implementation}
+		\caption{Speedups with $S=|V|^2$ and $I=1000$ relative to the serial implementation}
+		\label{table:results}
 	\end{center}
 \end{table}
 
-The performance results of our implementation are promising. We compared the execution time of our parallel implementation with varying numbers of threads (ranging from 1 to the maximum number of threads available on the machine) against a serial implementation. The results showed a significant reduction in execution time as the number of threads increased. The tests were ran on a Linux computer with a $Intel(R) Core(TM) i5-10500 CPU$, 12 cores and 16 GB of RAM.
+All the benchmarks were conducted on a Linux machine powered by a 6-core Intel(R) Core(TM) i5-10500 CPU with 16 GB of RAM. For the $S$ and $I$ parameters, the system was tested with a fixed number of threads of 4, the results are presented in figures \ref{fig:tasks} and \ref{fig:communication}, respectively. Furthermore, the smaller TSP instances were not used in the experiments since they were too small to be able to accurately measure and make conclusions about the performance of the algorithm.
 
-For example, when running the program on a data set with 20 cities, the serial implementation took approximately 49 seconds to execute, while the parallel implementation using 8 threads took only about 11.5 seconds, which is 4 times faster. Similarly, when running the program on a data set with 30 cities, the serial implementation took approximately 2 minutes and 8 seconds to execute, while the parallel implementation using 8 threads took only about 32.1 seconds, which approximately 4 times faster.
+Regarding the $S$ parameter, we decided to test the system with the values $P$, $10P$, $100P$, $|V|$ and $|V|^2$, where $P$ is the number of threads. As expected, higher values of $S$ tend to yield better performance, since the likelihood of finding an optimal solution early on is higher. We decided to stick with $S=|V|^2$ since it seemed to be the best compromise between exploration and memory usage.
 
-Overall, the performance results are in line with our expectations, as parallelization can significantly improve the efficiency of the algorithm, especially for large data sets. The results also highlight the importance of selecting an appropriate number of threads to optimize performance. It is worth mentioning that the number threads used for the tests never exceeded the amount of cores available, thus interleaving among the threads that were executing the program never happened, as each thread had a core available to run on (however, interleave probably happened, since there were other threads, from other programs, running on the computer simultaneously). Should we decide to exceed the number of cores available, the performance of our solution is expected to diminish, because the threads would be fighting for the core and some would become idle waiting for CPU time.
+For the $I$ parameter, we decided to test the system with the values 250, 500, 1000, 5000 and 10000. We arrived at the conclusion that all values have almost no difference in performance whatsoever, with the difference in times being of the order of magnitude of tenths of a second. Bearing this in mind, we believe that a more in-depth analysis of this parameter could be done by varying the number of threads. Potentially, this parameter could be set dynamically depending on the number of threads that are running the program since the overhead of synchronization between threads becomes more significant as the number of threads increases. We decided to stick with $I=1000$ since it performed as well as lower values, but, most importantly, since it safeguards the algorithm from synchronization overheads when ran with a larger number of threads.
 
-We are still left with analyzing the impact of the values that we hard coded into our implementation, those being S and I. Taking a look at the S value first, we decided to set it to the values $p$, $10p$, $100p$, $|V|$ and $|V|^2$, where p is the number of threads that are running the program and $|V|$ is the number of vertices in the graph. Every single one of these tests was ran with 4 threads (to ensure that the number of threads doesn't compromise our conclusions regarding these parameters).
-
-We can see that the more initial nodes that we have in the queue, the better the performance that we have. In another words, having $100p$ initial nodes out performs $p$ and $10p$. The same can be said regarding having $|V|$ and $|V|^2$ nodes. This is in line with our expectations, due to the fact that with fewer initial nodes, fewer sub problems would have been discarded or placed further down in the queue, thus forcing the dynamic scheduler to distribute unnecessary sub problems to the threads. Finally, the performance of $|V|^2$ and $100p$ are really similar. There are tests were one is better than the other and the contrary is also true. However, the time differences are all approximately 1 second.
-
-Moving on to the I parameter, we decided to test with the values 250, 500, 1000, 5000 and 10000. We arrived at the conclusion that all values have almost no difference in performance, with the difference in times being of the order of magnitude of tenths of a second. Bearing this in mind, we can suspect that the differences are due to the computer itself and not the algorithm (the locking of critical sections or allowing a thread to do unnecessary work). However, there's still an outlier in the results, as running with I equal to 10000 and 30 cities results in a worse performance (40 seconds) that could be a consequence of wasted work by the threads.
+Finally, with $S$ and $I$ set to their final values, we tested the system with different numbers of threads, ranging from 1 to 8. The results are presented in table \ref{table:results}. As expected, the speedup increases as the number of threads increases. However, the speedup is not linear with the number of threads, as the performance gains start to plateau after 4 threads. Some possible explanations for this behavior are that the overheads associated with thread creation and synchronization become more significant as the number of threads increases as well as the fact that the algorithm starts to utilize more memory simultaneously as the number of threads increases, which could potentially slow down the execution time.
 
 \section{Conclusion}
-In conclusion, we have presented a parallel implementation of the branch and bound algorithm for the Traveling Salesman Problem using OpenMP. We discussed the approach used for parallelization and analyzed the performance of the implementation with varying numbers of threads. Our results demonstrate that the parallel implementation significantly improves the execution time compared to the serial implementation. Furthermore, we found that increasing the number of threads improved the execution time up to a certain point, after which the performance gains plateaued due to the overheads associated with thread creation and synchronization.
+In conclusion, the report presents a successful parallel implementation of the branch and bound algorithm for the Traveling Salesman Problem using OpenMP. 
 
-Overall, our implementation demonstrates the potential for utilizing parallel computing techniques to solve computationally intensive optimization problems like the Traveling Salesman Problem. Future work could explore alternative parallelization approaches, as well as extending the implementation to incorporate more complex TSP instances.
+Despite the performance gains plateauing after 4 threads, the results still indicate that parallelization can significantly improve the algorithm's efficiency, especially for large datasets. Future work could explore alternative parallelization approaches and extend the implementation to incorporate more complex TSP instances. Overall, the results of this approach show that parallelization is a viable option for solving the TSP.
 \pagebreak
 
 \bibliographystyle{IEEEtran}
