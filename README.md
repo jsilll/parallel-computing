@@ -10,19 +10,19 @@ the [Traveling Salesman Problem](https://en.wikipedia.org/wiki/Traveling_salesma
 ## Compile Instructions
 
 ```bash
-make tsp_serial
+make tsp_ser # Compile serial version
 ```
 
 or
 
 ```bash
-make tsp_omp
+make tsp_omp # Compile omp version
 ```
 
 or
 
 ```bash
-make tsp_mpi
+make tsp_mpi # Compile mpi version
 ```
 
 ## Run Instructions
@@ -52,18 +52,26 @@ The output file will be a text file with the following format:
 <Minimum distance>
 <City 1>, <City 2>, <City 3>, ..., <City n>
 ```
+## Serial Benchmarks
 
-## Benchmarks
+| Instance                                     | Time (s)         |
+|:---------------------------------------------|-----------------:|
+| [gen20-5000.in](tests/input/gen20-5000.in)   | 54.8s            |
+| [gen22-25000.in](tests/input/gen22-25000.in) | 88.8s            |
+| [gen24-50000.in](tests/input/gen24-50000.in) | 29.6s            |
+| [gen26-50000.in](tests/input/gen26-50000.in) | 50.3s            |
+| [gen30-5000.in](tests/input/gen30-5000.in)   | 169.8s           |
 
-| Test                                         | [Serial](serial) | [OpenMP](openmp) 4 Cores | [OpenMP](openmp) 12 Cores | [MPI](mpi) |
-|----------------------------------------------|------------------|--------------------------|---------------------------|------------|
-| [ex1](tests/input/ex1-20.in)                 | 0.0s             | 0.0s                     | 0.0s                      |            |
-| [ex2](tests/input/ex2-40.in)                 | 0.0s             | 0.0s                     | 0.0s                      |            |
-| [gen10](tests/input/gen10-20.in)             | 0.0s             | 0.0s                     | 0.0s                      |            |            
-| [gen15](tests/input/gen15-25.in)             | 0.1s             | 0.0s                     | 0.0s                      |            |
-| [gen19](tests/input/gen19-23.in)             | 1.7s             | 0.3s                     | 0.2s                      |            |
-| [gen20](tests/input/gen20-5000.in)           | 54.8s            | 11.1s                    | 6.0s                      |            |
-| [gen22](tests/input/gen22-25000.in)          | 88.8s            | 17.0s                    | 12.8s                     |            |
-| [gen24](tests/input/gen24-50000.in)          | 29.6s            | 3.3s                     | 2.3s                      |            |
-| [gen26](tests/input/gen26-50000.in)          | 50.3s            | 11.1s                    | 7.0s                      |            |
-| [gen30](tests/input/gen30-5000.in)           | 169.8s           | 44.7s                    | 20.6s                     |            |
+## OpenMP Speedups
+
+| Instance                                     |   1 Thread |   2 Threads |   4 Threads |   8 Threads |
+|:---------------------------------------------|-----------:|------------:|------------:|------------:|
+| [gen20-5000.in](tests/input/gen20-5000.in)   |       1.61 |        2.83 |        4.76 |        4.26 |
+| [gen22-25000.in](tests/input/gen22-25000.in) |       1.77 |        2.94 |        4.74 |        3.41 |
+| [gen24-50000.in](tests/input/gen24-50000.in) |       1.73 |        4.45 |        7.52 |        8.07 |
+| [gen26-50000.in](tests/input/gen26-50000.in) |       1.3  |        2.31 |        3.88 |        3.84 |
+| [gen30-5000.in](tests/input/gen30-5000.in)   |       0.77 |        1.62 |        3.4  |        3.97 |
+
+## MPI Speedups
+
+TODO
