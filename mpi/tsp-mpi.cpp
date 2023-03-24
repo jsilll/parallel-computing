@@ -1,3 +1,8 @@
-#include <tsp.hpp>
+#include "tsp.hpp"
 
-tsp::Solution tsp::Solver::Solve([[maybe_unused]] double max) const noexcept { return { 0, _lower_bound, {} }; };
+#include "queue.hpp"
+
+namespace tsp {
+
+Solution Solver::Solve(const double max) const noexcept { return {}; }
+}// namespace tsp
