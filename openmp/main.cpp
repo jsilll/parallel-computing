@@ -4,7 +4,7 @@
 
 #include <omp.h>
 
-#include <tsp.hpp>
+#include "tsp.hpp"
 
 /// @brief Parses the input file
 /// @param file The input file

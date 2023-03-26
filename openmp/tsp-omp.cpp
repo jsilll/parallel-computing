@@ -1,10 +1,10 @@
-#include <tsp.hpp>
+#include "tsp.hpp"
 
 #include <cmath>
 
 #include <omp.h>
 
-#include <queue.hpp>
+#include "queue.hpp"
 
 namespace tsp {
 
