@@ -1,7 +1,9 @@
 #pragma once
 
 #include <bitset>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <limits>
 #include <list>
@@ -56,6 +58,20 @@ struct Solution
     for (const auto &node : path) { hash = (hash << 1) ^ node; }
   }
 
+  /// @brief Constructor for the Solution structure
+  /// @param buffer Bytes of the Solution structure
+  Solution(std::vector<std::byte> &buffer) noexcept
+  {
+    std::memcpy(&cost, buffer.data(), sizeof(cost));
+    std::memcpy(&hash, buffer.data() + sizeof(cost), sizeof(hash));
+
+    std::size_t offset = sizeof(cost) + sizeof(hash);
+    std::size_t path_size_bytes = buffer.size() - offset;
+
+    path.resize(path_size_bytes / sizeof(NodeId));
+    std::memcpy(path.data(), buffer.data() + offset, path_size_bytes);
+  }
+
   /// @brief Overload of the operator== to compare two Solution structures
   /// @param other The other Solution structure
   /// @return True if both Solution structures are equal
@@ -65,6 +81,33 @@ struct Solution
   /// @param other The other Solution structure
   /// @return True if the Solution structures are not equal
   [[nodiscard]] constexpr auto operator!=(const Solution &other) const noexcept { return hash != other.hash; }
+
+  /// @brief Serialize the Solution structure
+  /// @return Bytes of the Solution structure
+  [[nodiscard]] std::vector<std::byte> Serialize() const noexcept
+  {
+    std::vector<std::byte> buffer(sizeof(cost) + sizeof(hash) + sizeof(NodeId) * path.size());
+    std::memcpy(buffer.data(), &cost, sizeof(cost));
+    std::memcpy(buffer.data() + sizeof(cost), &hash, sizeof(hash));
+    std::memcpy(buffer.data() + sizeof(cost) + sizeof(hash), path.data(), sizeof(NodeId) * path.size());
+    return buffer;
+  }
+
+#ifdef DEBUG
+  /// @brief Overload of the operator<< to print the Solution structure
+  /// @param os Output stream
+  /// @param solution The Solution structure
+  /// @return The output stream
+  friend std::ostream &operator<<(std::ostream &os, const Solution &solution) noexcept
+  {
+    os << "Cost: " << solution.cost << std::endl;
+    os << "Hash: " << solution.hash << std::endl;
+    os << "Path: ";
+    for (const auto &node : solution.path) { os << node << " "; }
+    os << std::endl;
+    return os;
+  }
+#endif
 };
 
 /// @brief Structure to represent a partial solution in the branch and bound algorithm
@@ -91,6 +134,21 @@ struct PartialSolution
     : bound(b), cost(w), path(std::move(p)), visited(v)
   {}
 
+  /// @brief Constructor for the PartialSolution structure
+  /// @param buffer Buffer with the serialized PartialSolution structure
+  PartialSolution(std::vector<std::byte> &buffer) noexcept
+  {
+    std::memcpy(&bound, buffer.data(), sizeof(bound));
+    std::memcpy(&cost, buffer.data() + sizeof(bound), sizeof(cost));
+    std::memcpy(&visited, buffer.data() + sizeof(bound) + sizeof(cost), sizeof(visited));
+
+    std::size_t offset = sizeof(bound) + sizeof(cost) + sizeof(visited);
+    std::size_t path_size_bytes = (buffer.size() - offset);
+
+    path.resize(path_size_bytes / sizeof(NodeId));
+    std::memcpy(path.data(), buffer.data() + offset, path_size_bytes);
+  }
+
   /// @brief Overload of the operator> to compare two PartialSolution structures
   /// @param other The other PartialSolution structure
   /// @return True if the bound of this structure is greater than the bound of the other structure
@@ -103,20 +161,45 @@ struct PartialSolution
     }
   }
 
+  /// @brief Serialize the PartialSolution structure
+  /// @return Bytes of the PartialSolution structure
+  [[nodiscard]] std::vector<std::byte> Serialize() const noexcept
+  {
+    std::vector<std::byte> buffer;
+    buffer.reserve(sizeof(bound) + sizeof(cost) + sizeof(visited) + path.size() * sizeof(NodeId));
+    buffer.insert(
+      buffer.end(), reinterpret_cast<const std::byte *>(&bound), reinterpret_cast<const std::byte *>(&bound + 1));
+    buffer.insert(
+      buffer.end(), reinterpret_cast<const std::byte *>(&cost), reinterpret_cast<const std::byte *>(&cost + 1));
+    buffer.insert(
+      buffer.end(), reinterpret_cast<const std::byte *>(&visited), reinterpret_cast<const std::byte *>(&visited + 1));
+    buffer.insert(buffer.end(),
+      reinterpret_cast<const std::byte *>(path.data()),
+      reinterpret_cast<const std::byte *>(path.data() + path.size()));
+    return buffer;
+  }
+
 #ifdef DEBUG
+  /// @brief Overload of the operator<< to print a PartialSolution structure
+  /// @param os The output stream
+  /// @param entry The PartialSolution structure to print
+  /// @return The output stream
+  friend std::ostream &operator<<(std::ostream &os, const PartialSolution &entry)
+  {
+    os << "Bound: " << entry.bound << '\n';
+    os << "Cost: " << entry.cost << '\n';
+    os << "Path: ";
+    for (const auto &node : entry.path) { os << node << ' '; }
+    os << '\n';
+    return os;
+  }
+
   /// @brief Structure to print a PartialSolution structure
   struct [[maybe_unused]] Printer
   {
     /// @brief Overload of the operator() to print a PartialSolution structure
     /// @param entry The PartialSolution structure to print
-    void operator()(const PartialSolution &entry) const noexcept
-    {
-      std::cout << "Bound: " << entry.bound << '\n';
-      std::cout << "Cost: " << entry.cost << '\n';
-      std::cout << "Path: ";
-      for (const auto &node : entry.path) { std::cout << node << ' '; }
-      std::cout << '\n';
-    }
+    void operator()(const PartialSolution &entry) const noexcept { std::cout << entry; }
   };
 #endif
 };
@@ -231,10 +314,20 @@ public:
     _lower_bound /= 2;
   }
 
+  /// @brief Returns the size of the graph
+  /// @return The size of the graph
+  [[nodiscard]] auto size() const noexcept { return _adj.size(); }
+
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max) const noexcept;
+  [[nodiscard]] Solution Solve(double max) const noexcept { return Solve(max, { _lower_bound, 0, { 0 }, { 1 } }); }
+
+  /// @brief Solve the TSP problem
+  /// @param max Maximum cost of the path
+  /// @param partial Partial solution
+  /// @return The length of the shortest path
+  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) const noexcept;
 
 #ifdef DEBUG
   /// @brief Solve the TSP problem
