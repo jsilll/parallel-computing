@@ -9,9 +9,8 @@
 
 # Executables
 tsp
-tsp_omp
-tsp_mpi
-tsp_ser
+tsp-omp
+tsp-mpi
 
 ## Core latex/pdflatex auxiliary files:
 *.aux
