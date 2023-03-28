@@ -10,67 +10,9 @@ namespace tsp {
 
 Solution Solver::Solve(const double max, const PartialSolution &partial) const noexcept
 {
-  // -- Constants --
-
-  const auto COMMUNICATION_PERIOD = 1000;
-  const auto MIN_QUEUE_SIZE = std::pow(_matrix.size(), 2);
-
-  // -- Serial Execution --
-
-  // Initialize the solution with the maximum possible cost and an empty path
+  
   auto solution = Solution(max, {});
-
-  // Initialize the priority queue with the root node
-  auto queue = PriorityQueue<PartialSolution>();
-  queue.push(partial);
-
-  // Process nodes in the priority queue until the queue
-  // reaches the minimum size or a solution is found
-  while (queue.size() < MIN_QUEUE_SIZE) {
-    // Get the node with the lowest bound
-    auto current = queue.pop();
-
-    // If the node's bound is higher than the solution cost, no better solution is possible
-    if (current.bound >= solution.cost) { return solution; }
-
-    // If the node's path includes all nodes, it is a complete solution
-    if (current.path.size() == _matrix.size()) {
-      // Compute the cost of the solution and update the solution if it is better
-      const auto cost = current.cost + _matrix[current.path.back()][0];
-      if (cost < solution.cost) {
-        current.path.push_back(0);
-        solution = { cost, std::move(current.path) };
-      }
-    } else {
-      // Expand the node by considering all unvisited neighbors
-      for (const auto &edge : _adj[current.path.back()]) {
-        if (!current.visited[edge.to]) {
-          // Compute the lower bound for the neighbor and skip it if it is higher than the solution cost
-          const auto bound = current.bound + edge.cost - AvgCost(current.path.back(), edge.to);
-          if (bound <= solution.cost) {
-            // Add the neighbor to the path and mark it as visited
-            auto path(current.path);
-            path.push_back(edge.to);
-            auto visited(current.visited);
-            visited.set(edge.to);
-
-            // Add the expanded node to the priority queue
-            queue.push({ bound, current.cost + edge.cost, std::move(path), visited });
-          }
-        }
-      }
-    }
-  }
-
-  // -- Parallel Execution --
-
-  // Load the initial partial solutions into a vector
-  // Here the order is important, earlier partial solutions
-  // are processed first because they have a lower lower bound
-  // which means they are more likely to contain a solution
-  auto initials = std::vector<PartialSolution>();
-  initials.reserve(queue.size());
-  while (!queue.empty()) { initials.push_back(queue.pop()); }
+  auto initials = tsp::divide(partial,max,solution);
 
   // Process partial solutions in parallel
 #pragma omp parallel for schedule(dynamic)
@@ -167,4 +109,64 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
 
   return solution;
 }
+
+// definition for the divide function
+tsp::PartialSolutions tsp::divide(const tsp::PartialSolution &partial,int max,Solution& solution){
+    // -- Constants --
+
+  const auto COMMUNICATION_PERIOD = 1000;
+  const auto MIN_QUEUE_SIZE = std::pow(_matrix.size(), 2);
+
+  // -- Serial Execution --
+
+  // Initialize the solution with the maximum possible cost and an empty path
+  auto solution = Solution(max, {});
+
+  // Initialize the priority queue with the root node
+  auto queue = PriorityQueue<PartialSolution>();
+  queue.push(partial);
+
+  // Process nodes in the priority queue until the queue
+  // reaches the minimum size or a solution is found
+  while (queue.size() < MIN_QUEUE_SIZE) {
+    // Get the node with the lowest bound
+    auto current = queue.pop();
+
+    // If the node's bound is higher than the solution cost, no better solution is possible
+    if (current.bound >= solution.cost) { return ; }
+
+    // If the node's path includes all nodes, it is a complete solution
+    if (current.path.size() == _matrix.size()) {
+      // Compute the cost of the solution and update the solution if it is better
+      const auto cost = current.cost + _matrix[current.path.back()][0];
+      if (cost < solution.cost) {
+        current.path.push_back(0);
+        solution = { cost, std::move(current.path) };
+      }
+    } else {
+      // Expand the node by considering all unvisited neighbors
+      for (const auto &edge : _adj[current.path.back()]) {
+        if (!current.visited[edge.to]) {
+          // Compute the lower bound for the neighbor and skip it if it is higher than the solution cost
+          const auto bound = current.bound + edge.cost - AvgCost(current.path.back(), edge.to);
+          if (bound <= solution.cost) {
+            // Add the neighbor to the path and mark it as visited
+            auto path(current.path);
+            path.push_back(edge.to);
+            auto visited(current.visited);
+            visited.set(edge.to);
+
+            // Add the expanded node to the priority queue
+            queue.push({ bound, current.cost + edge.cost, std::move(path), visited });
+          }
+        }
+      }
+    }
+  }
+
+  auto initials = std::vector<PartialSolution>();
+  initials.reserve(queue.size());
+  while (!queue.empty()) { initials.push_back(queue.pop()); }
+}
+
 }// namespace tsp

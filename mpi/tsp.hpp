@@ -204,6 +204,8 @@ struct PartialSolution
 #endif
 };
 
+using PartialSolutions = std::vector<PartialSolution>;
+
 /// @brief Class to solve the TSP problem
 class Solver
 {
@@ -328,6 +330,8 @@ public:
   /// @param partial Partial solution
   /// @return The length of the shortest path
   [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) const noexcept;
+
+  [[nodiscard]] PartialSolutions divide(const PartialSolution &partial) const noexcept;
 
 #ifdef DEBUG
   /// @brief Solve the TSP problem
