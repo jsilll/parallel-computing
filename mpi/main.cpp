@@ -2,8 +2,8 @@
 #include <iomanip>
 #include <iostream>
 
-#include <mpi.h>
 #include "protocol.hpp"
+#include <mpi.h>
 
 #include "tsp.hpp"
 
@@ -32,47 +32,43 @@ tsp::Solver ParseInput(std::ifstream &file)
   return solver;
 }
 
-int Master(const tsp::Solver &solver, const double max_value, const int world_size) noexcept
+int Master(const tsp::Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
 {
   // Setup std::cout and std::cerr decimal precision
   std::cout << std::fixed << std::setprecision(1);
   std::cerr << std::fixed << std::setprecision(1);
 
+  // Initialize the solution variable
   auto solution = tsp::Solution();
 
-  // Solve the problem
+  // Start the timer
   auto exec_time = -MPI_Wtime();
 
+  // Solve the problem
   if (world_size == 1) {
     solution = solver.Solve(max_value);
+    // TODO: Terminate the slaves
   } else {
     auto partial = tsp::PartialSolution(2, 2, { 2 }, 2);
-    for (int slave = 1; slave < world_size; ++slave) {
-        tsp::protocol::send(partial, slave);
+    // Breake the problem into subproblems
+    // const auto intials = ...
+
+    // Delegate the subproblems to the slaves
+    for (int slave = 0; slave < world_size; ++slave) {
+      if (slave != world_rank) { tsp::protocol::Send(partial, slave); }
     }
-
-    auto solution = tsp::Solution(2, { 2 });
-
-    for (int slave = 1; slave < world_size; ++slave) {
-      auto message  = tsp::protocol::recv(slave);
-
-      if(message.type == tsp::protocol::Message::Type::Solution){
-          solution = tsp::Solution(message.data);
-          std::cout << "Slave " << slave << " found a solution:\n" << solution << std::endl;
-      }
-      else if(message.type == tsp::protocol::Message::Type::PartialSolution)
-          // solution = tsp::PartialSolution(buffer);
-          std::cerr << "ERROR\n";
-    }
-
-    // Partir problema em subproblemas
-    // vector
-
-    // Começar a delegar os subproblemas
-    // for escravo in escravos:
-    //    MPI_Send(vector[i]); // subproblema
 
     // Esperar pelas soluções e notificar os escravos
+    for (int slave = 0; slave < world_size; ++slave) {
+      if (slave != world_rank) {
+        try {
+          solution = tsp::protocol::ReceiveSolution(slave);
+          std::cout << "Received solution from " + std::to_string(slave) + "\n";
+        } catch (const std::exception &e) {
+          std::cerr << e.what() << '\n';
+        }
+      }
+    }
 
     // int i = 0;
 
@@ -88,6 +84,7 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_si
     // }
   }
 
+  // Stop the timer
   exec_time += MPI_Wtime();
 
   // Print the solution
@@ -105,32 +102,28 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_si
   return 0;
 }
 
-int Slave(const tsp::Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
+int Slave(const tsp::Solver &solver,
+  const double max_value,
+  const int world_rank,
+  const int world_size,
+  const int master_rank) noexcept
 {
+  auto partial = tsp::PartialSolution();
 
-  auto message  = tsp::protocol::recv(0);
-  tsp::PartialSolution partial;
-  if(message.type == tsp::protocol::Message::Type::Solution)
-          std::cout << "as";
-  else if(message.type == tsp::protocol::Message::Type::PartialSolution)
-          partial = tsp::PartialSolution(message.data);
+  try {
+    partial = tsp::protocol::ReceivePartialSolution(master_rank);
+    std::cout << "Slave " + std::to_string(world_rank) + " is solving the problem\n";
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+  }
 
-  std::cout << partial << std::endl;
-
-  const auto solution = tsp::Solution(1, { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
-                                           23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
-                                           42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
-                                           61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
-                                           80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98,
-                                           99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113,
-                                           114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128,
-                                           129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143,
-                                           144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158,
-                                           159, 160, 161, 162, 163, 164, 165, 166, 167,
-   });
-  const auto buffer2 = solution.Serialize();
-  std::cout << "Slave " << world_rank << " sending " << buffer2.size() << " bytes" << std::endl;
-  tsp::protocol::send(solution, 0);
+  const auto solution = tsp::Solution(1, { 1, 2, 3 });
+  try {
+    tsp::protocol::Send(solution, master_rank);
+    std::cout << "Slave " + std::to_string(world_rank) + " sent the solution\n";
+  } catch (const std::exception &e) {
+    std::cerr << e.what() << '\n';
+  }
 
   return 0;
 }
@@ -169,10 +162,11 @@ int Init(const int argc, const char *argv[]) noexcept
   // Close the file
   file.close();
 
-  if (world_rank == 0) {
-    return Master(solver, max_value, world_size);
+  const int kMasterRank { 0 };
+  if (world_rank == kMasterRank) {
+    return Master(solver, max_value, kMasterRank, world_size);
   } else {
-    return Slave(solver, max_value, world_rank, world_size);
+    return Slave(solver, max_value, world_rank, world_size, kMasterRank);
   }
 }
 
