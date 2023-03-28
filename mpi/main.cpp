@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include <mpi.h>
+#include "protocol.hpp"
 
 #include "tsp.hpp"
 
@@ -46,33 +47,22 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_si
     solution = solver.Solve(max_value);
   } else {
     auto partial = tsp::PartialSolution(2, 2, { 2 }, 2);
-    const auto buffer = partial.Serialize();
     for (int slave = 1; slave < world_size; ++slave) {
-      if (MPI_Send(buffer.data(), buffer.size(), MPI_BYTE, slave, 0, MPI_COMM_WORLD) != MPI_SUCCESS) {
-        // TODO:
-        std::cerr << "Error sending message to slave " << slave << std::endl;
-        // TODO: avisar os amigos?
-        return 1;
-      }
+        tsp::protocol::send(partial, slave);
     }
 
     auto solution = tsp::Solution(2, { 2 });
 
     for (int slave = 1; slave < world_size; ++slave) {
-      MPI_Status status;
-      MPI_Probe(slave, MPI_ANY_TAG, MPI_COMM_WORLD, &status);
+      auto message  = tsp::protocol::recv(slave);
 
-      int msg_size;
-      MPI_Get_count(&status, MPI_BYTE, &msg_size);
-
-      auto buffer = std::vector<std::byte>(msg_size);
-      std::cout << "Waiting for slave " << slave << " to send a solution...\n";
-      if (MPI_Recv(buffer.data(), buffer.size(), MPI_BYTE, slave, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE) != MPI_SUCCESS) {
-        return 1;
+      if(message.type == tsp::protocol::Message::Type::Solution){
+          solution = tsp::Solution(message.data);
+          std::cout << "Slave " << slave << " found a solution:\n" << solution << std::endl;
       }
-
-      solution = tsp::Solution(buffer);
-      std::cout << "Slave " << slave << " found a solution:\n" << solution << std::endl;
+      else if(message.type == tsp::protocol::Message::Type::PartialSolution)
+          // solution = tsp::PartialSolution(buffer);
+          std::cerr << "ERROR\n";
     }
 
     // Partir problema em subproblemas
@@ -117,19 +107,14 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_si
 
 int Slave(const tsp::Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
 {
-  MPI_Status status;
-  MPI_Probe(0, MPI_ANY_TAG, MPI_COMM_WORLD, &status);
 
-  int msg_size;
-  MPI_Get_count(&status, MPI_BYTE, &msg_size);
+  auto message  = tsp::protocol::recv(0);
+  tsp::PartialSolution partial;
+  if(message.type == tsp::protocol::Message::Type::Solution)
+          std::cout << "as";
+  else if(message.type == tsp::protocol::Message::Type::PartialSolution)
+          partial = tsp::PartialSolution(message.data);
 
-  auto buffer = std::vector<std::byte>(msg_size);
-  if (MPI_Recv(buffer.data(), buffer.size(), MPI_BYTE, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE) != MPI_SUCCESS) {
-    return 1;
-  }
-
-  const auto partial = tsp::PartialSolution(buffer);
-  std::cout << "Slave " << world_rank << " received " << buffer.size() << " bytes" << std::endl;
   std::cout << partial << std::endl;
 
   const auto solution = tsp::Solution(1, { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -145,11 +130,7 @@ int Slave(const tsp::Solver &solver, const double max_value, const int world_ran
    });
   const auto buffer2 = solution.Serialize();
   std::cout << "Slave " << world_rank << " sending " << buffer2.size() << " bytes" << std::endl;
-  if (MPI_Send(buffer2.data(), buffer2.size(), MPI_BYTE, 0, 0, MPI_COMM_WORLD) != MPI_SUCCESS) { return 1; }
-
-  // MPI_Recv(); // subproblema
-  // solution = solver.Solve(max_value, subproblema);
-  // MPI_Send(); // solução
+  tsp::protocol::send(solution, 0);
 
   return 0;
 }
