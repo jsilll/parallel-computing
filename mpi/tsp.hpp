@@ -60,7 +60,7 @@ struct Solution
 
   /// @brief Constructor for the Solution structure
   /// @param buffer Bytes of the Solution structure
-  Solution(std::vector<std::byte> &buffer) noexcept
+  Solution(const std::vector<std::byte> &buffer) noexcept
   {
     std::memcpy(&cost, buffer.data(), sizeof(cost));
     std::memcpy(&hash, buffer.data() + sizeof(cost), sizeof(hash));
@@ -136,7 +136,7 @@ struct PartialSolution
 
   /// @brief Constructor for the PartialSolution structure
   /// @param buffer Buffer with the serialized PartialSolution structure
-  PartialSolution(std::vector<std::byte> &buffer) noexcept
+  PartialSolution(const std::vector<std::byte> &buffer) noexcept
   {
     std::memcpy(&bound, buffer.data(), sizeof(bound));
     std::memcpy(&cost, buffer.data() + sizeof(bound), sizeof(cost));
