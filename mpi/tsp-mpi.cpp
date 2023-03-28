@@ -10,9 +10,16 @@ namespace tsp {
 
 Solution Solver::Solve(const double max, const PartialSolution &partial) const noexcept
 {
-  
+  // -- Constants --
+
+  const auto COMMUNICATION_PERIOD{ 1000 };
+
+  // -- Serial Execution --
+
   auto solution = Solution(max, {});
-  auto initials = tsp::divide(partial,max,solution);
+  const auto initials = Divide(partial, solution, 0);
+
+  // -- Parallel Execution --
 
   // Process partial solutions in parallel
 #pragma omp parallel for schedule(dynamic)
@@ -110,17 +117,14 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
   return solution;
 }
 
-// definition for the divide function
-tsp::PartialSolutions tsp::divide(const tsp::PartialSolution &partial,int max,Solution& solution){
-    // -- Constants --
+std::vector<PartialSolution>
+  Solver::Divide(const PartialSolution &partial, Solution &solution, const std::size_t min_size) const noexcept
+{
+  // -- Constants --
 
-  const auto COMMUNICATION_PERIOD = 1000;
-  const auto MIN_QUEUE_SIZE = std::pow(_matrix.size(), 2);
+  const auto MIN_QUEUE_SIZE = std::max(static_cast<std::size_t>(std::pow(_matrix.size(), 2)), min_size);
 
   // -- Serial Execution --
-
-  // Initialize the solution with the maximum possible cost and an empty path
-  auto solution = Solution(max, {});
 
   // Initialize the priority queue with the root node
   auto queue = PriorityQueue<PartialSolution>();
@@ -133,7 +137,7 @@ tsp::PartialSolutions tsp::divide(const tsp::PartialSolution &partial,int max,So
     auto current = queue.pop();
 
     // If the node's bound is higher than the solution cost, no better solution is possible
-    if (current.bound >= solution.cost) { return ; }
+    if (current.bound >= solution.cost) { return {}; }
 
     // If the node's path includes all nodes, it is a complete solution
     if (current.path.size() == _matrix.size()) {
@@ -167,6 +171,8 @@ tsp::PartialSolutions tsp::divide(const tsp::PartialSolution &partial,int max,So
   auto initials = std::vector<PartialSolution>();
   initials.reserve(queue.size());
   while (!queue.empty()) { initials.push_back(queue.pop()); }
+
+  return initials;
 }
 
 }// namespace tsp

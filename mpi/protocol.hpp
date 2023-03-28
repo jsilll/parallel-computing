@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <queue>
 #include <stdexcept>
 #include <vector>
 
@@ -111,8 +112,8 @@ PartialSolution ReceivePartialSolution(const int source)
 }
 
 /// @brief Receive a solution from a source
-/// @param source The source to receive the solution from 
-/// @return The received solution 
+/// @param source The source to receive the solution from
+/// @return The received solution
 Solution ReceiveSolution(const int source)
 {
   const auto message = Receive(source);
@@ -124,4 +125,141 @@ Solution ReceiveSolution(const int source)
   }
 }
 
+/// @brief The code executed by the master
+/// @param solver The solver to use
+/// @param max_value The maximum value of the problem
+/// @param world_rank The rank in the mpi world communicator
+/// @param world_size The size of the mpi world communicator
+/// @return Whether the problem was solved successfully
+int Master(const tsp::Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
+{
+  // Setup std::cout and std::cerr decimal precision
+  std::cout << std::fixed << std::setprecision(1);
+  std::cerr << std::fixed << std::setprecision(1);
+
+  // Initialize the solution variable
+  auto solution = tsp::Solution(max_value, {});
+
+  // Start the timer
+  auto exec_time = -MPI_Wtime();
+
+  // Solve the problem
+  if (world_size == 1) {
+    solution = solver.Solve(max_value);
+    // Terminate the slaves
+    for (int slave = 0; slave < world_size; ++slave) {
+      if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
+    }
+  } else {
+    // Break the problem into subproblems
+    const auto initials = solver.Divide({ solver.lower_bound(), 0, { 0 }, { 1 } }, solution, world_size - 1);
+
+    // Edge case, if initials is empty, the problem has been solved
+    if (initials.empty()) {
+      // Terminate the slaves
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
+      }
+    } else {
+      // Initialize the queue of slaves
+      auto queue = std::queue<int>{};
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) { queue.push(slave); }
+      }
+
+      // Delegate the initial subproblems to the slaves
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) { Send(initials[0], slave); }
+      }
+      
+      // Dynamically delegate the remaining subproblems to who is available
+      int initials_idx{ world_size - 1 };
+      while (initials_idx < initials.size()) {
+      }
+
+      // Wait for all remaining slaves
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) {
+          try {
+            solution = ReceiveSolution(slave);
+            std::cout << "Received solution from " + std::to_string(slave) + "\n";
+          } catch (const std::exception &e) {
+            std::cerr << e.what() << '\n';
+          }
+        }
+      }
+
+      // int i = 0;
+      // while (i < N) {
+      // if (MPI_Recv(); de algum escravo) {
+      // if (solution é melhor que a solução atual) {
+      // TODO: MPI_Broadcast(); // da nova solução
+      // solution = nova solução
+      // }
+      //   MPI_Send() para o escravo, caso ainda haja mais subproblemas
+      //   ++i;
+      //  }
+      // }
+
+      // Terminate the slaves
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
+      }
+    }
+  }
+
+  // Stop the timer
+  exec_time += MPI_Wtime();
+
+  // Print the solution
+  if (solution.path.empty()) {
+    std::cout << "NO SOLUTION\n";
+  } else {
+    std::cout << solution.cost << "\n";
+    for (std::size_t i = 0; i < solution.path.size() - 1; ++i) { std::cout << solution.path[i] << " "; }
+    std::cout << solution.path.back() << "\n";
+  }
+
+  // Print the execution time
+  std::cerr << exec_time << "s\n";
+
+  return 0;
+}
+
+/// @brief The code executed by the slaves
+/// @param solver The solver to use
+/// @param max_value The maximum value of the problem
+/// @param world_rank The rank in the mpi world communicator
+/// @param world_size The size of the mpi world communicator
+/// @param master_rank The rank of the master in the mpi world communicator
+/// @return Whether the problem was solved successfully
+int Slave(const tsp::Solver &solver,
+  const double max_value,
+  const int world_rank,
+  const int world_size,
+  const int master_rank) noexcept
+{
+  while (true) {
+    auto partial = tsp::PartialSolution();
+
+    try {
+      partial = ReceivePartialSolution(master_rank);
+      if (partial.path.empty()) { break; }
+      std::cout << "Slave " + std::to_string(world_rank) + " is solving the problem\n";
+    } catch (const std::exception &e) {
+      std::cerr << e.what() << '\n';
+    }
+
+    const auto solution = tsp::Solution(1, { 1, 2, 3 });
+    try {
+      Send(solution, master_rank);
+      std::cout << "Slave " + std::to_string(world_rank) + " sent the solution\n";
+    } catch (const std::exception &e) {
+      std::cerr << e.what() << '\n';
+    }
+  }
+
+  std::cout << "Slave " + std::to_string(world_rank) + " is terminating\n";
+  return 0;
+}
 }// namespace tsp::protocol

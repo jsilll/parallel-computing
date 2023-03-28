@@ -204,8 +204,6 @@ struct PartialSolution
 #endif
 };
 
-using PartialSolutions = std::vector<PartialSolution>;
-
 /// @brief Class to solve the TSP problem
 class Solver
 {
@@ -320,6 +318,10 @@ public:
   /// @return The size of the graph
   [[nodiscard]] auto size() const noexcept { return _adj.size(); }
 
+  /// @brief Returns the lower bound
+  /// @return The lower bound
+  [[nodiscard]] auto lower_bound() const noexcept { return _lower_bound; }
+
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
   /// @return The length of the shortest path
@@ -331,7 +333,12 @@ public:
   /// @return The length of the shortest path
   [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) const noexcept;
 
-  [[nodiscard]] PartialSolutions divide(const PartialSolution &partial) const noexcept;
+  /// @brief Divide the problem into subproblems
+  /// @param partial Partial solution
+  /// @return The subproblems
+  /// @note The current solution after the initial exploration is written to the solution parameter
+  [[nodiscard]] std::vector<PartialSolution>
+    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size) const noexcept;
 
 #ifdef DEBUG
   /// @brief Solve the TSP problem
