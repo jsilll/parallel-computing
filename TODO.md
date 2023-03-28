@@ -1,0 +1,3 @@
+- Async Send() on Master
+- Intermediate Communication from Slaves
+- Send current Solution along with PartialSolution to Slaves

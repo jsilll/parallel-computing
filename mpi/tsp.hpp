@@ -229,49 +229,6 @@ private:
     return (cf + ct) / 2;
   }
 
-  /// @brief Returns whether the first solution is better than the second one
-  /// @param s1 First solution
-  /// @param s2 Second solution
-  /// @return True if the first solution is better than the second one
-  /// @note This function is meant to be used for comparing solutions out of order
-  [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
-  {
-    // If they are the same solution, s1 is not better
-    if (s1 == s2) { return false; }
-
-    // Prefer the one that is more complete
-    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
-
-    // Prefer the one that is cheaper
-    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
-
-    // Simulate all priority queue comparisons
-    // to see which one is assigned as the best solution first
-    int idx1{ 0 }, idx2{ 0 };
-    auto b1 = _lower_bound, b2 = _lower_bound;
-    const auto max = static_cast<int>(s1.path.size()) - 1;
-    while (true) {
-      bool s1_better{ false };
-      if (b1 != b2) {
-        if (b1 < b2) { s1_better = true; }
-      } else {
-        if (s1.path[idx1] != s2.path[idx2]) {
-          if (s1.path[idx1] < s2.path[idx2]) { s1_better = true; }
-        }
-      }
-
-      if (s1_better) {
-        b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
-        if (++idx1 == max) { break; }
-      } else {
-        b2 += _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
-        if (++idx2 == max) { break; }
-      }
-    }
-
-    return idx1 == max;
-  }
-
 public:
   /// @brief Constructor for the TSPSolver class
   /// @param g Graph representation
@@ -339,6 +296,49 @@ public:
   /// @note The current solution after the initial exploration is written to the solution parameter
   [[nodiscard]] std::vector<PartialSolution>
     Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size) const noexcept;
+
+  /// @brief Returns whether the first solution is better than the second one
+  /// @param s1 First solution
+  /// @param s2 Second solution
+  /// @return True if the first solution is better than the second one
+  /// @note This function is meant to be used for comparing solutions out of order
+  [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
+  {
+    // If they are the same solution, s1 is not better
+    if (s1 == s2) { return false; }
+
+    // Prefer the one that is more complete
+    if (s1.path.size() != s2.path.size()) { return s1.path.size() > s2.path.size(); }
+
+    // Prefer the one that is cheaper
+    if (s1.cost != s2.cost) { return s1.cost < s2.cost; }
+
+    // Simulate all priority queue comparisons
+    // to see which one is assigned as the best solution first
+    int idx1{ 0 }, idx2{ 0 };
+    auto b1 = _lower_bound, b2 = _lower_bound;
+    const auto max = static_cast<int>(s1.path.size()) - 1;
+    while (true) {
+      bool s1_better{ false };
+      if (b1 != b2) {
+        if (b1 < b2) { s1_better = true; }
+      } else {
+        if (s1.path[idx1] != s2.path[idx2]) {
+          if (s1.path[idx1] < s2.path[idx2]) { s1_better = true; }
+        }
+      }
+
+      if (s1_better) {
+        b1 += _matrix[s1.path[idx1]][s1.path[idx1 + 1]] - AvgCost(s1.path[idx1], s1.path[idx1 + 1]);
+        if (++idx1 == max) { break; }
+      } else {
+        b2 += _matrix[s2.path[idx2]][s2.path[idx2 + 1]] - AvgCost(s2.path[idx2], s2.path[idx2 + 1]);
+        if (++idx2 == max) { break; }
+      }
+    }
+
+    return idx1 == max;
+  }
 
 #ifdef DEBUG
   /// @brief Solve the TSP problem

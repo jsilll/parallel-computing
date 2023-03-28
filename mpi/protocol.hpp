@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <queue>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 #include <mpi.h>
@@ -17,6 +18,9 @@ struct Message
   /// @brief The type of the message
   enum Type : int { PartialSolution, Solution };
 
+  /// @brief The author of the message
+  /// @note Used only when receiving a message
+  int author{};
   /// @brief The type of the message
   Type type;
   /// @brief The data of the message
@@ -25,7 +29,7 @@ struct Message
   /// @brief Construct a new Message object
   /// @param buffer The buffer to deserialize the message from
   /// @note Used to deserialize a message
-  Message(std::vector<std::byte> &&buffer) noexcept
+  Message(int author, std::vector<std::byte> &&buffer) noexcept : author(author)
   {
     std::memcpy(&type, buffer.data(), sizeof(type));
     buffer.erase(buffer.begin(), buffer.begin() + sizeof(type));
@@ -81,7 +85,7 @@ Message Receive(const int source)
     throw std::runtime_error("Failed to receive message from " + std::to_string(source));
   }
 
-  return { std::move(buffer) };
+  return { status.MPI_SOURCE, std::move(buffer) };
 }
 
 /// @brief Send a partial solution to a destination
@@ -97,31 +101,18 @@ void Send(const PartialSolution &partial, const int dest)
 /// @param dest The destination to send the solution to
 void Send(const Solution &solution, const int dest) { Send({ Message::Type::Solution, solution.Serialize() }, dest); }
 
-/// @brief Receive a partial solution from a source
-/// @param source The source to receive the partial solution from
-/// @return The received partial solution
-PartialSolution ReceivePartialSolution(const int source)
+/// @brief Receive a certain type of message from a source or throw an exception otherwise
+/// @param type The expected type of the message
+/// @param source The source to receive the message from
+/// @return The received message in case of success
+Message ReceiveOrThrow(Message::Type type, const int source)
 {
   const auto message = Receive(source);
-  if (message.type != Message::Type::PartialSolution) {
+  if (message.type != type) {
     throw std::runtime_error(
-      "Received message of type Solution from " + std::to_string(source) + " instead of PartialSolution");
+      "Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));
   } else {
-    return PartialSolution(message.data);
-  }
-}
-
-/// @brief Receive a solution from a source
-/// @param source The source to receive the solution from
-/// @return The received solution
-Solution ReceiveSolution(const int source)
-{
-  const auto message = Receive(source);
-  if (message.type != Message::Type::Solution) {
-    throw std::runtime_error(
-      "Received message of type PartialSolution from " + std::to_string(source) + " instead of Solution");
-  } else {
-    return Solution(message.data);
+    return message;
   }
 }
 
@@ -131,14 +122,14 @@ Solution ReceiveSolution(const int source)
 /// @param world_rank The rank in the mpi world communicator
 /// @param world_size The size of the mpi world communicator
 /// @return Whether the problem was solved successfully
-int Master(const tsp::Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
+int Master(const Solver &solver, const double max_value, const int world_rank, const int world_size) noexcept
 {
   // Setup std::cout and std::cerr decimal precision
   std::cout << std::fixed << std::setprecision(1);
   std::cerr << std::fixed << std::setprecision(1);
 
   // Initialize the solution variable
-  auto solution = tsp::Solution(max_value, {});
+  auto solution = Solution(max_value, {});
 
   // Start the timer
   auto exec_time = -MPI_Wtime();
@@ -148,62 +139,77 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_ra
     solution = solver.Solve(max_value);
     // Terminate the slaves
     for (int slave = 0; slave < world_size; ++slave) {
-      if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
+      if (slave != world_rank) { Send(PartialSolution{}, slave); }
     }
   } else {
     // Break the problem into subproblems
-    const auto initials = solver.Divide({ solver.lower_bound(), 0, { 0 }, { 1 } }, solution, world_size - 1);
+    const auto subproblems = solver.Divide({ solver.lower_bound(), 0, { 0 }, { 1 } }, solution, world_size - 1);
 
-    // Edge case, if initials is empty, the problem has been solved
-    if (initials.empty()) {
+    // Edge case, if subproblems is empty, the problem has already been solved
+    if (subproblems.empty()) {
       // Terminate the slaves
-      for (int slave = 0; slave < world_size; ++slave) {
-        if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
-      }
-    } else {
-      // Initialize the queue of slaves
-      auto queue = std::queue<int>{};
-      for (int slave = 0; slave < world_size; ++slave) {
-        if (slave != world_rank) { queue.push(slave); }
-      }
-
-      // Delegate the initial subproblems to the slaves
-      for (int slave = 0; slave < world_size; ++slave) {
-        if (slave != world_rank) { Send(initials[0], slave); }
-      }
-      
-      // Dynamically delegate the remaining subproblems to who is available
-      int initials_idx{ world_size - 1 };
-      while (initials_idx < initials.size()) {
-      }
-
-      // Wait for all remaining slaves
       for (int slave = 0; slave < world_size; ++slave) {
         if (slave != world_rank) {
           try {
-            solution = ReceiveSolution(slave);
-            std::cout << "Received solution from " + std::to_string(slave) + "\n";
+            Send(PartialSolution{}, slave);
           } catch (const std::exception &e) {
             std::cerr << e.what() << '\n';
+            return 1;
+          }
+        }
+      }
+    } else {
+      // Keep track of the next subproblem to distribute
+      int current{ 0 };
+
+      // Distribute the initial set of subproblems
+      for (int slave = 0; slave < world_size; ++slave) {
+        if (slave != world_rank) {
+          try {
+            Send(subproblems[current++], slave);
+          } catch (const std::exception &e) {
+            std::cerr << e.what() << '\n';
+            return 1;
           }
         }
       }
 
-      // int i = 0;
-      // while (i < N) {
-      // if (MPI_Recv(); de algum escravo) {
-      // if (solution é melhor que a solução atual) {
-      // TODO: MPI_Broadcast(); // da nova solução
-      // solution = nova solução
-      // }
-      //   MPI_Send() para o escravo, caso ainda haja mais subproblemas
-      //   ++i;
-      //  }
-      // }
+      // Dynamically delegate the remaining
+      // subproblems to who is available
+      while (current < subproblems.size()) {
+        auto new_solution = Solution{};
 
-      // Terminate the slaves
+        // Wait for a slave to be available
+        try {
+          const auto message = ReceiveOrThrow(Message::Type::Solution, MPI_ANY_SOURCE);
+          new_solution = Solution(message.data);
+          Send(subproblems[current++], message.author);
+        } catch (const std::exception &e) {
+          std::cerr << e.what() << '\n';
+          return 1;
+        }
+
+        // Update the solution
+        if (solver.IsBetter(new_solution, solution)) { solution = new_solution; }
+      }
+
+      // Join all slaves
       for (int slave = 0; slave < world_size; ++slave) {
-        if (slave != world_rank) { Send(tsp::PartialSolution{}, slave); }
+        if (slave != world_rank) {
+          auto new_solution = Solution{};
+
+          try {
+            const auto message = ReceiveOrThrow(Message::Type::Solution, slave);
+            new_solution = Solution(message.data);
+            std::cout << "MASTER: Slave " + std::to_string(slave) + " has finished\n";
+            Send(PartialSolution{}, slave);
+          } catch (const std::exception &e) {
+            std::cerr << e.what() << '\n';
+            return 1;
+          }
+
+          if (solver.IsBetter(new_solution, solution)) { solution = new_solution; }
+        }
       }
     }
   }
@@ -233,33 +239,50 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_ra
 /// @param world_size The size of the mpi world communicator
 /// @param master_rank The rank of the master in the mpi world communicator
 /// @return Whether the problem was solved successfully
-int Slave(const tsp::Solver &solver,
+int Slave(const Solver &solver,
   const double max_value,
   const int world_rank,
   const int world_size,
   const int master_rank) noexcept
 {
   while (true) {
-    auto partial = tsp::PartialSolution();
+    auto partial = PartialSolution{};
+    auto solution = Solution(max_value, {});
 
     try {
-      partial = ReceivePartialSolution(master_rank);
-      if (partial.path.empty()) { break; }
-      std::cout << "Slave " + std::to_string(world_rank) + " is solving the problem\n";
+      const auto message = ReceiveOrThrow(Message::Type::PartialSolution, master_rank);
+      partial = PartialSolution(message.data);
     } catch (const std::exception &e) {
       std::cerr << e.what() << '\n';
+      return 1;
     }
 
-    const auto solution = tsp::Solution(1, { 1, 2, 3 });
-    try {
-      Send(solution, master_rank);
-      std::cout << "Slave " + std::to_string(world_rank) + " sent the solution\n";
-    } catch (const std::exception &e) {
-      std::cerr << e.what() << '\n';
+    if (partial.path.empty()) { break; }
+
+    std::cout << "SLAVE " + std::to_string(world_rank)
+                   + ": solving subproblem current cost = " + std::to_string(solution.cost) + "\n";
+
+    const auto new_solution = solver.Solve(solution.cost, partial);
+    if (solver.IsBetter(new_solution, solution)) {
+      // Update the solution and send it to the master
+      try {
+        solution = new_solution;
+        Send(solution, master_rank);
+      } catch (const std::exception &e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+      }
+    } else {
+      // Send an empty solution to the master
+      try {
+        Send(Solution{}, master_rank);
+      } catch (const std::exception &e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+      }
     }
   }
 
-  std::cout << "Slave " + std::to_string(world_rank) + " is terminating\n";
   return 0;
 }
 }// namespace tsp::protocol

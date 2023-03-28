@@ -17,13 +17,16 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
   // -- Serial Execution --
 
   auto solution = Solution(max, {});
-  const auto initials = Divide(partial, solution, 0);
+  const auto subproblems = Divide(partial, solution, 0);
+
+  // Edge case, if subproblems is empty, the problem has already been solved
+  if (subproblems.empty()) { return solution; }
 
   // -- Parallel Execution --
 
   // Process partial solutions in parallel
 #pragma omp parallel for schedule(dynamic)
-  for (std::size_t i = 0; i < initials.size(); ++i) {
+  for (std::size_t i = 0; i < subproblems.size(); ++i) {
     // Initialize the thread-local solution
     auto tsolution = Solution();
 
@@ -35,7 +38,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
 
     // Initialize the priority queue with the initial partial solution
     auto queue = PriorityQueue<PartialSolution>();
-    queue.push(initials[i]);
+    queue.push(subproblems[i]);
 
     // Process nodes in the priority queue until it is empty or a solution is found
     std::size_t iterations{ 0 };
@@ -122,7 +125,8 @@ std::vector<PartialSolution>
 {
   // -- Constants --
 
-  const auto MIN_QUEUE_SIZE = std::max(static_cast<std::size_t>(std::pow(_matrix.size(), 2)), min_size);
+  const auto MIN_QUEUE_SIZE =
+    std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
 
   // -- Serial Execution --
 
@@ -168,11 +172,11 @@ std::vector<PartialSolution>
     }
   }
 
-  auto initials = std::vector<PartialSolution>();
-  initials.reserve(queue.size());
-  while (!queue.empty()) { initials.push_back(queue.pop()); }
+  auto subproblems = std::vector<PartialSolution>();
+  subproblems.reserve(queue.size());
+  while (!queue.empty()) { subproblems.push_back(queue.pop()); }
 
-  return initials;
+  return subproblems;
 }
 
 }// namespace tsp
