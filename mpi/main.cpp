@@ -47,7 +47,10 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_ra
   // Solve the problem
   if (world_size == 1) {
     solution = solver.Solve(max_value);
-    // TODO: Terminate the slaves
+    // Terminate the slaves
+    for (int slave = 0; slave < world_size; ++slave) {
+      if (slave != world_rank) { tsp::protocol::Send(tsp::PartialSolution{}, slave); }
+    }
   } else {
     auto partial = tsp::PartialSolution(2, 2, { 2 }, 2);
     // Breake the problem into subproblems
@@ -71,7 +74,6 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_ra
     }
 
     // int i = 0;
-
     // while (i < N) {
     // if (MPI_Recv(); de algum escravo) {
     // if (solution é melhor que a solução atual) {
@@ -82,6 +84,11 @@ int Master(const tsp::Solver &solver, const double max_value, const int world_ra
     //   ++i;
     //  }
     // }
+
+    // Terminate the slaves
+    for (int slave = 0; slave < world_size; ++slave) {
+      if (slave != world_rank) { tsp::protocol::Send(tsp::PartialSolution{}, slave); }
+    }
   }
 
   // Stop the timer
@@ -108,23 +115,27 @@ int Slave(const tsp::Solver &solver,
   const int world_size,
   const int master_rank) noexcept
 {
-  auto partial = tsp::PartialSolution();
+  while (true) {
+    auto partial = tsp::PartialSolution();
 
-  try {
-    partial = tsp::protocol::ReceivePartialSolution(master_rank);
-    std::cout << "Slave " + std::to_string(world_rank) + " is solving the problem\n";
-  } catch (const std::exception &e) {
-    std::cerr << e.what() << '\n';
+    try {
+      partial = tsp::protocol::ReceivePartialSolution(master_rank);
+      if (partial.path.empty()) { break; }
+      std::cout << "Slave " + std::to_string(world_rank) + " is solving the problem\n";
+    } catch (const std::exception &e) {
+      std::cerr << e.what() << '\n';
+    }
+
+    const auto solution = tsp::Solution(1, { 1, 2, 3 });
+    try {
+      tsp::protocol::Send(solution, master_rank);
+      std::cout << "Slave " + std::to_string(world_rank) + " sent the solution\n";
+    } catch (const std::exception &e) {
+      std::cerr << e.what() << '\n';
+    }
   }
 
-  const auto solution = tsp::Solution(1, { 1, 2, 3 });
-  try {
-    tsp::protocol::Send(solution, master_rank);
-    std::cout << "Slave " + std::to_string(world_rank) + " sent the solution\n";
-  } catch (const std::exception &e) {
-    std::cerr << e.what() << '\n';
-  }
-
+  std::cout << "Slave " + std::to_string(world_rank) + " is terminating\n";
   return 0;
 }
 
@@ -162,7 +173,7 @@ int Init(const int argc, const char *argv[]) noexcept
   // Close the file
   file.close();
 
-  const int kMasterRank { 0 };
+  const int kMasterRank{ 0 };
   if (world_rank == kMasterRank) {
     return Master(solver, max_value, kMasterRank, world_size);
   } else {
