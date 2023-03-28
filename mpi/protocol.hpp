@@ -24,17 +24,18 @@ struct Message
   /// @brief Construct a new Message object
   /// @param buffer The buffer to deserialize the message from
   /// @note Used to deserialize a message
-  Message(const std::vector<std::byte> &buffer) noexcept
+  Message(std::vector<std::byte> &&buffer) noexcept
   {
     std::memcpy(&type, buffer.data(), sizeof(type));
-    data = std::vector<std::byte>(buffer.data() + sizeof(type), buffer.data() + buffer.size());
+    buffer.erase(buffer.begin(), buffer.begin() + sizeof(type));
+    data = std::move(buffer);
   }
 
   /// @brief Construct a new Message object
   /// @param type The type of the message
   /// @param data The data of the message
   /// @note Used to create a PartialSolution or Solution message
-  Message(Type type, std::vector<std::byte> &&data) noexcept : type(type), data(std::move(data)) {}
+  Message(const Type type, std::vector<std::byte> &&data) noexcept : type(type), data(std::move(data)) {}
 
   /// @brief Serialize the message
   /// @return The serialized message
@@ -79,7 +80,7 @@ Message Receive(const int source)
     throw std::runtime_error("Failed to receive message from " + std::to_string(source));
   }
 
-  return { buffer };
+  return { std::move(buffer) };
 }
 
 /// @brief Send a partial solution to a destination
