@@ -295,7 +295,7 @@ public:
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
   [[nodiscard]] std::vector<PartialSolution>
-    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size) const noexcept;
+    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size = 1) const noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution

@@ -12,14 +12,16 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
 {
   // -- Constants --
 
-  const auto COMMUNICATION_PERIOD{ 1000 };
+  constexpr auto COMMUNICATION_PERIOD{ 1000 };
 
   // -- Serial Execution --
 
   auto solution = Solution(max, {});
-  const auto subproblems = Divide(partial, solution, 0);
 
-  // Edge case, if subproblems is empty, the problem has already been solved
+  const auto subproblems = Divide(partial, solution, omp_get_num_threads());
+
+  // Edge case, if subproblems is empty,
+  // then the problem has already been solved
   if (subproblems.empty()) { return solution; }
 
   // -- Parallel Execution --
@@ -54,7 +56,6 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
             solution = tsolution;
             // TODO: MPI_Isend(&tsolution, 1, MPI_SOLUTION, 0, 0, MPI_COMM_WORLD, &request);
           }
-
           // TODO: if (omp_get_thread_id() == 0) {
           // Use MPI_Test to check if a better solution has been found
           // if (MPI_Test(&request, &flag, &status) == MPI_SUCCESS && flag) {
@@ -136,7 +137,7 @@ std::vector<PartialSolution>
 
   // Process nodes in the priority queue until the queue
   // reaches the minimum size or a solution is found
-  while (queue.size() < MIN_QUEUE_SIZE) {
+  while (!queue.empty() and queue.size() < MIN_QUEUE_SIZE) {
     // Get the node with the lowest bound
     auto current = queue.pop();
 
@@ -172,11 +173,14 @@ std::vector<PartialSolution>
     }
   }
 
-  auto subproblems = std::vector<PartialSolution>();
-  subproblems.reserve(queue.size());
-  while (!queue.empty()) { subproblems.push_back(queue.pop()); }
-
-  return subproblems;
+  if (queue.empty()) {
+    return {};
+  } else {
+    auto subproblems = std::vector<PartialSolution>();
+    subproblems.reserve(queue.size());
+    while (!queue.empty()) { subproblems.push_back(queue.pop()); }
+    return subproblems;
+  }
 }
 
 }// namespace tsp

@@ -142,7 +142,10 @@ int Master(const Solver &solver, const double max_value, const int world_rank, c
       if (slave != world_rank) { Send(PartialSolution{}, slave); }
     }
   } else {
-    // Break the problem into subproblems
+// Break the problem into subproblems
+#ifdef DEBUG
+    std::cout << "[MASTER] Dividing the problem into subproblems" << std::endl;
+#endif
     const auto subproblems = solver.Divide({ solver.lower_bound(), 0, { 0 }, { 1 } }, solution, world_size - 1);
 
     // Edge case, if subproblems is empty, the problem has already been solved
@@ -166,6 +169,11 @@ int Master(const Solver &solver, const double max_value, const int world_rank, c
       for (int slave = 0; slave < world_size; ++slave) {
         if (slave != world_rank) {
           try {
+#ifdef DEBUG
+            std::cout << "[MASTER] Sending subproblem " + std::to_string(current) + "/" + std::to_string(subproblems.size())
+                           + " to " + std::to_string(slave) + "/" + std::to_string(world_size - 1)
+                      << '\n';
+#endif
             Send(subproblems[current++], slave);
           } catch (const std::exception &e) {
             std::cerr << e.what() << '\n';
@@ -175,7 +183,7 @@ int Master(const Solver &solver, const double max_value, const int world_rank, c
       }
 
       // Dynamically delegate the remaining
-      // subproblems to who is available
+      // subproblems to whoever becomes available
       while (current < subproblems.size()) {
         auto new_solution = Solution{};
 
@@ -183,6 +191,11 @@ int Master(const Solver &solver, const double max_value, const int world_rank, c
         try {
           const auto message = ReceiveOrThrow(Message::Type::Solution, MPI_ANY_SOURCE);
           new_solution = Solution(message.data);
+#ifdef DEBUG
+          std::cout << "[MASTER] Sending subproblem " + std::to_string(current) + "/" + std::to_string(subproblems.size())
+                         + " to " + std::to_string(message.author) + "/" + std::to_string(world_size - 1)
+                    << '\n';
+#endif
           Send(subproblems[current++], message.author);
         } catch (const std::exception &e) {
           std::cerr << e.what() << '\n';
@@ -201,7 +214,6 @@ int Master(const Solver &solver, const double max_value, const int world_rank, c
           try {
             const auto message = ReceiveOrThrow(Message::Type::Solution, slave);
             new_solution = Solution(message.data);
-            std::cout << "MASTER: Slave " + std::to_string(slave) + " has finished\n";
             Send(PartialSolution{}, slave);
           } catch (const std::exception &e) {
             std::cerr << e.what() << '\n';
@@ -259,10 +271,8 @@ int Slave(const Solver &solver,
 
     if (partial.path.empty()) { break; }
 
-    std::cout << "SLAVE " + std::to_string(world_rank)
-                   + ": solving subproblem current cost = " + std::to_string(solution.cost) + "\n";
-
     const auto new_solution = solver.Solve(solution.cost, partial);
+
     if (solver.IsBetter(new_solution, solution)) {
       // Update the solution and send it to the master
       try {
