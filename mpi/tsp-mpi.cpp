@@ -1,6 +1,7 @@
 #include "tsp.hpp"
 
 #include <cmath>
+#include "protocol.hpp"
 
 #include <omp.h>
 
@@ -50,21 +51,47 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
       if (++iterations % COMMUNICATION_PERIOD == 0) {
 #pragma omp critical(solution)
         {
+          bool update = false; // to know if we need to send the solution to the master
           if (IsBetter(solution, tsolution)) {
             tsolution = solution;
           } else if (IsBetter(tsolution, solution)) {
             solution = tsolution;
-            // TODO: MPI_Isend(&tsolution, 1, MPI_SOLUTION, 0, 0, MPI_COMM_WORLD, &request);
+            update = true;
           }
-          // TODO: if (omp_get_thread_id() == 0) {
-          // Use MPI_Test to check if a better solution has been found
-          // if (MPI_Test(&request, &flag, &status) == MPI_SUCCESS && flag) {
-          //  mpi_solution
-          //  if (IsBetter(mpi_solution, solution)) {
-          //    solution = mpi_solution;
-          //    tsolution = mpi_solution;
-          //  }
-          // }
+
+
+          // make thread 0 resposible for the communication
+          if(omp_get_thread_num() == 0){
+            if(update){
+              auto copy = Solution(tsolution); // copy so that changes to tsolution don't affect what is being sent assynchronously
+              protocol::Send(copy, 0,protocol::Mode::Async);
+            }
+
+            // TODO: FIX ME
+            // if this if fails next try will be in COMMUNICATION_PERIOD iterations
+            MPI_Status status;
+            if(protocol::IsNewSolutionAvailable(0, status)){
+              try
+              {
+                const auto message = AsyncReceiveOrThrow(protocol::Message::Type::Solution, 0,status);
+                auto mpi_solution = Solution(message.data);
+
+                
+                if (IsBetter(mpi_solution, solution)) {
+                  solution = mpi_solution;
+                  tsolution = mpi_solution;
+                }
+
+
+              }
+              catch(const std::exception& e)
+              {
+                std::cerr << e.what() << '\n';
+              }
+              
+
+            }
+          }
         }
       }
 

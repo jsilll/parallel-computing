@@ -72,6 +72,9 @@ struct Solution
     std::memcpy(path.data(), buffer.data() + offset, path_size_bytes);
   }
 
+  // Copy constructor
+  Solution(const Solution &other) noexcept = default;
+
   /// @brief Overload of the operator== to compare two Solution structures
   /// @param other The other Solution structure
   /// @return True if both Solution structures are equal
