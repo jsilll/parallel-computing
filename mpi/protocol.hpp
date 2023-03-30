@@ -257,9 +257,9 @@ int Slave(const Solver &solver,
   const int world_size,
   const int master_rank) noexcept
 {
+  auto solution = Solution(max_value, {});
   while (true) {
     auto partial = PartialSolution{};
-    auto solution = Solution(max_value, {});
 
     try {
       const auto message = ReceiveOrThrow(Message::Type::PartialSolution, master_rank);
