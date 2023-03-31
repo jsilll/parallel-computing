@@ -133,7 +133,7 @@ tsp::protocol::Message tsp::protocol::AsyncReceiveOrThrow(tsp::protocol::Message
   const auto message = AsyncReceive(source,status);
   if (message.type != type) {
     throw std::runtime_error(
-      "Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));
+      "[ASYNC] Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));
   } else {
     return message;
   }
@@ -159,7 +159,8 @@ int tsp::protocol::Master(const Solver &solver, const double max_value, const in
 
   // Solve the problem
   if (world_size == 1) {
-    solution = solver.Solve(max_value);
+    const auto partial = PartialSolution(solver.lower_bound(), 0, { 0 }, { 1 });
+    solution = solver.Solve(max_value,partial,0);
     // Terminate the slaves
     for (int slave = 0; slave < world_size; ++slave) {
       if (slave != world_rank) { Send(PartialSolution{}, slave); }
@@ -294,13 +295,13 @@ int tsp::protocol::Slave(const Solver &solver,
 
     if (partial.path.empty()) { break; }
 
-    const auto new_solution = solver.Solve(solution.cost, partial);
+    const auto new_solution = solver.Solve(solution.cost, partial,world_rank);
 
     if (solver.IsBetter(new_solution, solution)) {
       // Update the solution and send it to the master
       try {
         solution = new_solution;
-        Send(solution, master_rank,protocol::Sync,true);
+        broadcast(solution, world_rank);
       } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
         return 1;
@@ -317,4 +318,17 @@ int tsp::protocol::Slave(const Solver &solver,
   }
 
   return 0;
+}
+
+void tsp::protocol::broadcast(const  Message &message,int rank){
+  const auto buffer = message.Serialize();
+  MPI_Bcast(buffer.data(), buffer.size(), MPI_BYTE, rank, MPI_COMM_WORLD);
+}
+
+void tsp::protocol::broadcast(const PartialSolution &message,int rank){
+    broadcast({ Message::Type::PartialSolution,message.Serialize() },rank);
+}
+
+void tsp::protocol::broadcast(const Solution &message,int rank){
+    broadcast({ Message::Type::Solution,message.Serialize() },rank);
 }

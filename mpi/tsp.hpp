@@ -12,7 +12,7 @@
 namespace tsp {
 
 /// @brief Maximum number of nodes in the graph
-constexpr std::size_t kMaxNodes = 32;
+constexpr std::size_t kMaxNodes = 64;
 
 /// @brief Type to represent a node id
 using NodeId = std::uint_fast16_t;
@@ -284,14 +284,9 @@ public:
 
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
-  /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max) const noexcept { return Solve(max, { _lower_bound, 0, { 0 }, { 1 } }); }
-
-  /// @brief Solve the TSP problem
-  /// @param max Maximum cost of the path
   /// @param partial Partial solution
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) const noexcept;
+  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial,int rank) const noexcept;
 
   /// @brief Divide the problem into subproblems
   /// @param partial Partial solution

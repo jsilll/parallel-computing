@@ -93,6 +93,9 @@ Message AsyncReceive(const int source,MPI_Status& status);
 
 bool IsNewSolutionAvailable(const int source,MPI_Status& status);
 
+void broadcast(const Message &message,int rank);
+void broadcast(const PartialSolution &message,int rank);
+void broadcast(const Solution &message,int rank);
 
 
 /// @brief Send a partial solution to a destination

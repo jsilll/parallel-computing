@@ -9,7 +9,7 @@
 
 namespace tsp {
 
-Solution Solver::Solve(const double max, const PartialSolution &partial) const noexcept
+Solution Solver::Solve(const double max, const PartialSolution &partial,int rank) const noexcept
 {
   // -- Constants --
 
@@ -49,51 +49,45 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) const n
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
       if (++iterations % COMMUNICATION_PERIOD == 0) {
+        std::vector<std::byte> copy{};
+        
 #pragma omp critical(solution)
         {
-          bool update = false; // to know if we need to send the solution to the master
           if (IsBetter(solution, tsolution)) {
             tsolution = solution;
           } else if (IsBetter(tsolution, solution)) {
             solution = tsolution;
-            update = true;
+            copy = tsolution.Serialize();
+          }
+        }
+
+          if(rank){
+            if(!copy.empty()){
+            protocol::broadcast(copy, rank);
           }
 
-
-          // make thread 0 resposible for the communication
+        // make thread 0 resposible for the communication
           if(omp_get_thread_num() == 0){
-            if(update){
-              auto copy = Solution(tsolution); // copy so that changes to tsolution don't affect what is being sent assynchronously
-              protocol::Send(copy, 0,protocol::Mode::Async);
-            }
-
-            // TODO: FIX ME
-            // if this if fails next try will be in COMMUNICATION_PERIOD iterations
-            MPI_Status status;
-            if(protocol::IsNewSolutionAvailable(0, status)){
-              try
-              {
-                const auto message = AsyncReceiveOrThrow(protocol::Message::Type::Solution, 0,status);
+              try{
+                const auto message = ReceiveOrThrow(protocol::Message::Type::Solution, 0);
                 auto mpi_solution = Solution(message.data);
 
-                
+#pragma omp critical(solution){
                 if (IsBetter(mpi_solution, solution)) {
-                  solution = mpi_solution;
-                  tsolution = mpi_solution;
+                    solution = mpi_solution;
+                    tsolution = mpi_solution;
                 }
 
-
+  }
               }
               catch(const std::exception& e)
               {
                 std::cerr << e.what() << '\n';
               }
               
-
-            }
           }
-        }
       }
+          }
 
       // Get the node with the lowest bound
       auto current = queue.pop();
