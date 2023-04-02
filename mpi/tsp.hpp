@@ -286,7 +286,7 @@ public:
   /// @param max Maximum cost of the path
   /// @param partial Partial solution
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial,int rank) const noexcept;
+  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial, int rank) const noexcept;
 
   /// @brief Divide the problem into subproblems
   /// @param partial Partial solution

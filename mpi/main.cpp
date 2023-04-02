@@ -3,8 +3,10 @@
 
 #include <mpi.h>
 
-#include "tsp.hpp"
-#include "protocol.hpp"
+#include "master.hpp"
+#include "slave.hpp"
+
+#define MASTER_RANK 0
 
 /// @brief Parses the input file
 /// @param file The input file
@@ -29,26 +31,25 @@ tsp::Solver ParseInput(std::ifstream &file)
 }
 
 /// @brief Initialize the program for both the master and the slaves
-/// @param argc argc 
-/// @param argv argv 
-/// @return The exit code 
+/// @param argc argc
+/// @param argv argv
+/// @return The exit code
 int Init(const int argc, const char *argv[]) noexcept
 {
-  const int kMasterRank{ 0 };
   int world_rank{}, world_size{};
   MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
   MPI_Comm_size(MPI_COMM_WORLD, &world_size);
 
   // Check the number of arguments
   if (argc < 3) {
-    if (world_rank == kMasterRank) std::cerr << "Usage: tsp-mpi <cities file> <max-value>\n";
+    if (world_rank == MASTER_RANK) std::cerr << "Usage: tsp-mpi <cities file> <max-value>\n";
     return 1;
   }
 
   // Parse the maximum value
   const double max_value = std::stod(argv[2]);
   if (max_value <= 0) {
-    if (world_rank == kMasterRank) std::cerr << "Invalid max value: " << max_value << '\n';
+    if (world_rank == MASTER_RANK) std::cerr << "Invalid max value: " << max_value << '\n';
     return 1;
   }
 
@@ -57,7 +58,7 @@ int Init(const int argc, const char *argv[]) noexcept
 
   // Check if the file was opened
   if (!file.is_open()) {
-    if (world_rank == kMasterRank) std::cerr << "File '" << argv[1] << "' not found\n";
+    if (world_rank == MASTER_RANK) std::cerr << "File '" << argv[1] << "' not found\n";
     return 1;
   }
 
@@ -67,10 +68,13 @@ int Init(const int argc, const char *argv[]) noexcept
   // Close the file
   file.close();
 
-  if (world_rank == kMasterRank) {
-    return tsp::protocol::Master(solver, max_value, kMasterRank, world_size);
+  if (world_rank == MASTER_RANK) {
+    const auto master = Master(solver, max_value, MASTER_RANK, world_size);
+    return master.Run();
+    return tsp::protocol::Master(solver, max_value, MASTER_RANK, world_size);
   } else {
-    return tsp::protocol::Slave(solver, max_value, world_rank, world_size, kMasterRank);
+    const auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
+    return slave.Run();
   }
 }
 
