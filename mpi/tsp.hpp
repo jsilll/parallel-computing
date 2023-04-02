@@ -1,12 +1,14 @@
 #pragma once
 
 #include <bitset>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <limits>
 #include <list>
+#include <mutex>
 #include <vector>
 
 namespace tsp {
@@ -207,6 +209,17 @@ struct PartialSolution
 #endif
 };
 
+/// @brief Structure to represent the shared solution
+struct SharedSolution
+{
+  /// @brief The solution
+  Solution solution{};
+  /// @brief Mutex to protect the solution
+  std::mutex mutex{};
+  /// @brief Condition variable to notify when the solution is updated
+  std::condition_variable cv{};
+};
+
 /// @brief Class to solve the TSP problem
 class Solver
 {
@@ -215,6 +228,8 @@ private:
   AdjacencyList _adj;
   /// @brief Graph representation
   GraphMatrix _matrix;
+  /// @brief The shared solution
+  SharedSolution _shared_solution;
 
   /// @brief Initial lower bound
   double _lower_bound{ 0 };
@@ -272,6 +287,8 @@ public:
 
     // Divide the lower bound by two because we add each edge twice
     _lower_bound /= 2;
+
+    _shared_solution.solution = { _lower_bound, {} };
   }
 
   /// @brief Returns the size of the graph
@@ -282,18 +299,24 @@ public:
   /// @return The lower bound
   [[nodiscard]] auto lower_bound() const noexcept { return _lower_bound; }
 
+  /// @brief Returns a reference to the shared solution
+  /// @return The shared solution
+  [[nodiscard]] auto& shared_solution() noexcept { return _shared_solution; }
+
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
   /// @param partial Partial solution
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial, int rank) const noexcept;
+  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) noexcept;
 
   /// @brief Divide the problem into subproblems
+  /// @param max Maximum cost of the path
   /// @param partial Partial solution
+  /// @param min_size Minimum size of the subproblems
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
-  [[nodiscard]] std::vector<PartialSolution>
-    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size = 1) const noexcept;
+  [[nodiscard]] std::vector<PartialSolution> Divide(double max, const PartialSolution &partial,
+    std::size_t min_size = 1) const noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution

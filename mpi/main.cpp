@@ -1,8 +1,6 @@
 #include <fstream>
 #include <iostream>
 
-#include <mpi.h>
-
 #include "master.hpp"
 #include "slave.hpp"
 
@@ -30,61 +28,61 @@ tsp::Solver ParseInput(std::ifstream &file)
   return tsp::Solver(std::move(g));
 }
 
-/// @brief Initialize the program for both the master and the slaves
+/// @brief Exec the program for both the master and the slaves
 /// @param argc argc
 /// @param argv argv
 /// @return The exit code
-int Init(const int argc, const char *argv[]) noexcept
+void Exec(const int argc, const char *argv[])
 {
-  int world_rank{}, world_size{};
-  MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
-  MPI_Comm_size(MPI_COMM_WORLD, &world_size);
-
   // Check the number of arguments
-  if (argc < 3) {
-    if (world_rank == MASTER_RANK) std::cerr << "Usage: tsp-mpi <cities file> <max-value>\n";
-    return 1;
-  }
+  if (argc < 3) { throw std::runtime_error("Usage tsp-mpi <cities file> <max-value>"); }
 
   // Parse the maximum value
   const double max_value = std::stod(argv[2]);
-  if (max_value <= 0) {
-    if (world_rank == MASTER_RANK) std::cerr << "Invalid max value: " << max_value << '\n';
-    return 1;
-  }
+  if (max_value <= 0) { throw std::runtime_error("Invalid max value"); }
 
   // Open the file
   auto file = std::ifstream(argv[1]);
 
   // Check if the file was opened
-  if (!file.is_open()) {
-    if (world_rank == MASTER_RANK) std::cerr << "File '" << argv[1] << "' not found\n";
-    return 1;
-  }
+  if (!file.is_open()) { throw std::runtime_error("File '" + std::string(argv[1]) + "' not found"); }
 
   // Parse the input
-  const auto solver = ParseInput(file);
+  auto solver = ParseInput(file);
 
   // Close the file
   file.close();
 
+  // Get the world rank and size
+  int world_rank{}, world_size{};
+  MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
+  MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+
+  // Run the master or the slave
   if (world_rank == MASTER_RANK) {
     const auto master = Master(solver, max_value, MASTER_RANK, world_size);
-    return master.Run();
-    return tsp::protocol::Master(solver, max_value, MASTER_RANK, world_size);
+    master.Run();
   } else {
     const auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
-    return slave.Run();
+    slave.Run();
   }
 }
 
 int main(const int argc, const char *argv[])
 {
-  MPI_Init(const_cast<int *>(&argc), const_cast<char ***>(&argv));
+  if (MPI_Init(const_cast<int *>(&argc), const_cast<char ***>(&argv)) != MPI_SUCCESS) {
+    std::cerr << "MPI_Init failed\n";
+  }
 
-  const auto res = Init(argc, argv);
+  try {
+    Exec(argc, argv);
+  } catch (const std::exception &e) {
+    int world_rank{};
+    MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
+    if (world_rank == MASTER_RANK) { std::cerr << e.what() << "\n"; }
+  }
 
-  MPI_Finalize();
+  if (MPI_Finalize() != MPI_SUCCESS) { std::cerr << "MPI_Finalize failed\n"; }
 
-  return res;
+  return 0;
 }

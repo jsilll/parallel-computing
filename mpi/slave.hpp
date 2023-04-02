@@ -14,63 +14,55 @@ public:
   /// @param world_rank The rank in the mpi world communicator
   /// @param world_size The size of the mpi world communicator
   /// @param master_rank The rank of the master
-  Slave(const tsp::Solver &solver,
-    const double max_value,
+  Slave(tsp::Solver &solver,
+    const double max,
     const int world_rank,
     const int world_size,
     const int master_rank) noexcept
-    : _solver(solver), _max_value(max_value), _world_rank(world_rank), _world_size(world_size),
+    : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size),
       _master_rank(master_rank)
   {}
 
   /// @brief Run the slave node
-  /// @return Whether the problem was solved successfully
-  int Run() const noexcept
+  void Run() const
   {
-    auto solution = Solution(max_value, {});
+    auto solution = tsp::Solution(_max, {});
+
     while (true) {
-      auto partial = PartialSolution{};
+#ifdef DEBUG
+      std::cerr << "[S" << _world_rank << "] Waiting for partial solution\n";
+#endif
 
-      try {
-        const auto message = ReceiveOrThrow(Message::Type::PartialSolution, master_rank);
-        partial = PartialSolution(message.data);
-      } catch (const std::exception &e) {
-        std::cerr << e.what() << '\n';
-        return 1;
-      }
+      // Wait for a partial solution
+      const auto message = proto::ReceiveOrThrow(_master_rank, proto::Message::Type::PartialSolution);
 
-      if (partial.path.empty()) { break; }
+#ifdef DEBUG
+      std::cerr << "[S" << _world_rank << "] Received partial solution\n";
+#endif
 
-      const auto new_solution = solver.Solve(solution.cost, partial, world_rank);
+      // If the master is done, stop
+      if (message.finished) { break; }
 
-      if (solver.IsBetter(new_solution, solution)) {
-        // Update the solution and send it to the master
-        try {
-          solution = new_solution;
-          broadcast(solution, world_rank);
-        } catch (const std::exception &e) {
-          std::cerr << e.what() << '\n';
-          return 1;
-        }
+      const auto partial = tsp::PartialSolution(message.data);
+
+      auto nsolution = _solver.Solve(solution.cost, partial);
+
+      if (_solver.IsBetter(nsolution, solution)) {
+        // Send the new solution to the master
+        solution = std::move(nsolution);
+        proto::Send(_master_rank, solution, true);
       } else {
         // Send an empty solution to the master
-        try {
-          Send(Solution{}, master_rank, protocol::Sync, true);
-        } catch (const std::exception &e) {
-          std::cerr << e.what() << '\n';
-          return 1;
-        }
+        proto::Send(_master_rank, tsp::Solution{}, true);
       }
     }
-
-    return 0;
   }
 
 private:
   /// @brief The solver to use
-  const tsp::Solver &_solver;
-  /// @brief The maximum value of the problem
-  const double _max_value;
+  tsp::Solver &_solver;
+  /// @brief Maximum value for a solution
+  const double _max;
   /// @brief The rank in the mpi world communicator
   const int _world_rank;
   /// @brief The size of the mpi world communicator

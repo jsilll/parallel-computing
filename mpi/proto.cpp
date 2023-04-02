@@ -1,7 +1,10 @@
-#include "protocol.hpp"
+#include "proto.hpp"
 
-namespace protocol {
-void Send(const Message &message, const int dest)
+namespace proto {
+/// @brief Send a message to a destination
+/// @param dest The destination
+/// @param message The message to send
+void Send(const int dest, const Message &message)
 {
   const auto buffer = message.Serialize();
   if (MPI_Send(buffer.data(), buffer.size(), MPI_BYTE, dest, 0, MPI_COMM_WORLD)) {
@@ -9,6 +12,9 @@ void Send(const Message &message, const int dest)
   }
 }
 
+/// @brief Receive a message from a source
+/// @param source The source
+/// @return The message
 Message Receive(const int source)
 {
   MPI_Status status{};
@@ -30,11 +36,11 @@ Message Receive(const int source)
   return { status.MPI_SOURCE, std::move(buffer) };
 }
 
-void Broadcast(const Message &message, const int rank)
+void Broadcast(const int author, const Message &message)
 {
   const auto buffer = message.Serialize();
-  if (MPI_Bcast(buffer.data(), buffer.size(), MPI_BYTE, rank, MPI_COMM_WORLD) != MPI_SUCCESS) {
+  if (MPI_Bcast(const_cast<std::byte *>(buffer.data()), buffer.size(), MPI_BYTE, author, MPI_COMM_WORLD) != MPI_SUCCESS) {
     throw std::runtime_error("Failed to broadcast message");
   }
 }
-}// namespace protocol
+}// namespace proto

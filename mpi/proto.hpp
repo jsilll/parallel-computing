@@ -11,7 +11,7 @@
 
 #include "tsp.hpp"
 
-namespace protocol {
+namespace proto {
 /// @brief A message that can be sent over MPI
 struct Message
 {
@@ -65,63 +65,65 @@ struct Message
 /// @brief Send a message to a destination
 /// @param message The message to send
 /// @param dest The destination to send the message to
-void Send(const Message &message, const int dest);
+void Send(const int dest, const Message &message);
 
 /// @brief Send a partial solution to a destination
 /// @param partial The partial solution to send
 /// @param dest The destination to send the partial solution to
 /// @param finished Whether the process has finished
-void Send(const tsp::PartialSolution &partial, const int dest, const bool finished)
+inline void Send(const int dest, const tsp::PartialSolution &partial, const bool finished = false)
 {
-  Send({ Message::Type::PartialSolution, finished, partial.Serialize() }, dest);
+  Send(dest, { Message::Type::PartialSolution, finished, partial.Serialize() });
 }
 
 /// @brief Send a solution to a destination
 /// @param solution The solution to send
 /// @param dest The destination to send the solution to
 /// @param finished Whether the process has finished
-void Send(const tsp::Solution &solution, const int dest, const bool finished)
+inline void Send(const int dest, const tsp::Solution &solution, const bool finished = false)
 {
-  Send({ Message::Type::Solution, finished, solution.Serialize() }, dest);
+  Send(dest, { Message::Type::Solution, finished, solution.Serialize() });
 }
 
 // ---- Broadcast Functions ----
 
 /// @brief Broadcast a message to all processes
+/// @param author The rank of the process that is broadcasting the message
 /// @param message The message to broadcast
-/// @param rank The rank of the process that will broadcast the message
-void Broadcast(const Message &message, const int rank);
+void Broadcast(const int author, const Message &message);
 
 /// @brief Broadcast a partial solution to all processes
+/// @param author The rank of the process that is broadcasting the partial solution
 /// @param message The partial solution to broadcast
-/// @param rank The rank of the process that will broadcast the partial solution
-void Broadcast(const tsp::PartialSolution &message, const int rank)
+/// @param finished Whether the process has finished
+inline void Broadcast(const int author, const tsp::PartialSolution &message, const bool finished = false)
 {
-  Broadcast({ Message::Type::PartialSolution, message.Serialize() }, rank);
+  Broadcast(author, { Message::Type::PartialSolution, finished, message.Serialize() });
 }
 
 /// @brief Broadcast a solution to all processes
+/// @param author The rank of the process that is broadcasting the solution
 /// @param message The solution to broadcast
-/// @param rank The rank of the process that will broadcast the solution
-void Broadcast(const tsp::Solution &message, const int rank)
+/// @param finished Whether the process has finished
+inline void Broadcast(const int author, const tsp::Solution &message, const bool finished = false)
 {
-  Broadcast({ Message::Type::Solution, message.Serialize() }, rank);
+  Broadcast(author, { Message::Type::Solution, finished, message.Serialize() });
 }
 
 // ---- Receive Functions ----
 
 /// @brief Receive a message from a source
-/// @param source The source to receive the message from
+/// @param author The author to receive the message from
 /// @return The received message
-Message Receive(const int source);
+Message Receive(const int author);
 
 /// @brief Receive a certain type of message from a source or throw an exception otherwise
+/// @param author The author to receive the message from
 /// @param type The expected type of the message
-/// @param source The source to receive the message from
 /// @return The received message in case of success
-Message ReceiveOrThrow(const Message::Type type, const int source)
+inline Message ReceiveOrThrow(const int author, const Message::Type type)
 {
-  const auto message = Receive(source);
+  const auto message = Receive(author);
   if (message.type != type) {
     throw std::runtime_error(
       "Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));
@@ -129,4 +131,4 @@ Message ReceiveOrThrow(const Message::Type type, const int source)
     return message;
   }
 }
-}// namespace protocol
+}// namespace proto
