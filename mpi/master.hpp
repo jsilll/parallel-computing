@@ -16,12 +16,12 @@ public:
   /// @param world_rank The rank in the mpi world communicator
   /// @param world_size The size of the mpi world communicator
   Master(tsp::Solver &solver, const double max, const int world_rank, const int world_size) noexcept
-    : _solver(solver), _shared_solution(_solver.shared_solution()), _max(max), _world_rank(world_rank),
+    : _solver(solver), _max(max), _world_rank(world_rank),
       _world_size(world_size)
   {}
 
   /// @brief Run the master node
-  void Run() const
+  void Run()
   {
     // Setup std::cout and std::cerr decimal precision
     std::cout << std::fixed << std::setprecision(1);
@@ -58,7 +58,7 @@ private:
 
   /// @brief Solves the problem using the master and slaves
   /// @return The solution
-  tsp::Solution SolveWithSlaves() const
+  tsp::Solution SolveWithSlaves()
   {
 #ifdef DEBUG
     std::cerr << "[M] Dividing the problem into subproblems\n";
@@ -92,31 +92,19 @@ private:
         auto nsolution = tsp::Solution(message.data);
 
         // Update the shared solution in case the slave found a better one
-        {
-          auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-          if (_solver.IsBetter(nsolution, _shared_solution.solution)) {
-            _shared_solution.solution = std::move(nsolution);
-            _shared_solution.cv.notify_all();
-            // TODO: proto::Broadcast(_world_rank, _shared_solution.solution);
-          }
-        }
+        _solver.UpdateSSol(std::move(nsolution));
+        // TODO: proto::Broadcast(_world_rank, _shared_solution.solution);
       }
+    }
 
-      // Get remaining solutions from slaves
-      for (int slave = 0; slave < _world_size; ++slave) {
-        if (slave != _world_rank) {
-          // Wait for the slave to finish
-          const auto message = proto::ReceiveOrThrow(slave, proto::Message::Type::Solution);
-          // Update the solution
-          auto nsolution = tsp::Solution(message.data);
-          {
-            auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-            if (_solver.IsBetter(nsolution, _shared_solution.solution)) {
-              _shared_solution.solution = std::move(nsolution);
-              _shared_solution.cv.notify_all();
-            }
-          }
-        }
+    // Get remaining solutions from slaves
+    for (int slave = 0; slave < _world_size; ++slave) {
+      if (slave != _world_rank) {
+        // Wait for the slave to finish
+        const auto message = proto::ReceiveOrThrow(slave, proto::Message::Type::Solution);
+        // Update the solution
+        auto nsolution = tsp::Solution(message.data);
+        _solver.UpdateSSol(std::move(nsolution));
       }
     }
 
@@ -128,20 +116,11 @@ private:
       if (slave != _world_rank) { proto::Send(slave, tsp::Solution{}, false); }
     }
 
-    auto fsolution = tsp::Solution();
-
-    {
-      auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-      fsolution = _shared_solution.solution;
-    }
-
-    return fsolution;
+    return _solver.ReadSSol();
   }
 
   /// @brief The solver to use
   tsp::Solver &_solver;
-  /// @brief The shared solution
-  tsp::SharedSolution &_shared_solution;
   /// @brief Maximum value for a solution
   const double _max;
   /// @brief The rank in the mpi world communicator

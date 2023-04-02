@@ -60,10 +60,10 @@ void Exec(const int argc, const char *argv[])
 
   // Run the master or the slave
   if (world_rank == MASTER_RANK) {
-    const auto master = Master(solver, max_value, MASTER_RANK, world_size);
+    auto master = Master(solver, max_value, MASTER_RANK, world_size);
     master.Run();
   } else {
-    const auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
+    auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
     slave.Run();
   }
 }

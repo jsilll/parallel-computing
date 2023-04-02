@@ -8,7 +8,7 @@
 #include <iostream>
 #include <limits>
 #include <list>
-#include <mutex>
+#include <shared_mutex>
 #include <vector>
 
 namespace tsp {
@@ -209,20 +209,21 @@ struct PartialSolution
 #endif
 };
 
-/// @brief Structure to represent the shared solution
-struct SharedSolution
-{
-  /// @brief The solution
-  Solution solution{};
-  /// @brief Mutex to protect the solution
-  std::mutex mutex{};
-  /// @brief Condition variable to notify when the solution is updated
-  std::condition_variable cv{};
-};
-
 /// @brief Class to solve the TSP problem
 class Solver
 {
+public:
+  /// @brief Structure to represent the shared solution
+  struct SharedSolution
+  {
+    /// @brief The solution
+    Solution solution{};
+    /// @brief Condition variable to notify when the solution is updated
+    std::condition_variable cv{};
+    /// @brief Mutex to protect the solution
+    mutable std::shared_mutex mutex{};
+  };
+
 private:
   /// @brief Adjacency list representation
   AdjacencyList _adj;
@@ -288,7 +289,7 @@ public:
     // Divide the lower bound by two because we add each edge twice
     _lower_bound /= 2;
 
-    _shared_solution.solution = { _lower_bound, {} };
+    _shared_solution.solution = { std::numeric_limits<double>::infinity(), {} };
   }
 
   /// @brief Returns the size of the graph
@@ -301,7 +302,65 @@ public:
 
   /// @brief Returns a reference to the shared solution
   /// @return The shared solution
-  [[nodiscard]] auto& shared_solution() noexcept { return _shared_solution; }
+  [[nodiscard]] auto &shared_solution() noexcept { return _shared_solution; }
+
+  /// @brief Reads the solution
+  /// @return The solution
+  Solution ReadSSol() noexcept
+  {
+    std::shared_lock<std::shared_mutex> lock(_shared_solution.mutex);
+    return _shared_solution.solution;
+  }
+
+  /// @brief Updates the solution if it is better and notifies all the threads
+  /// @param nsolution The solution
+  /// @param solver The solver
+  void UpdateSSol(const Solution &nsolution) noexcept
+  {
+    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
+    if (IsBetter(nsolution, _shared_solution.solution)) {
+      _shared_solution.solution = nsolution;
+      _shared_solution.cv.notify_all();
+    }
+  }
+
+  /// @brief Updates the solution if it is better and notifies all the threads
+  /// @param nsolution The solution
+  /// @param solver The solver
+  void UpdateSSol(Solution &&nsolution) noexcept
+  {
+    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
+    if (IsBetter(nsolution, _shared_solution.solution)) {
+      _shared_solution.solution = std::move(nsolution);
+      _shared_solution.cv.notify_all();
+    }
+  }
+
+  /// @brief Updates the solution if it is better and notifies all the threads
+  /// @param nsolution The solution 
+  /// @return The updated solution 
+  Solution UpdateSSolAndReturn(const Solution &nsolution) noexcept
+  {
+    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
+    if (IsBetter(nsolution, _shared_solution.solution)) {
+      _shared_solution.solution = nsolution;
+      _shared_solution.cv.notify_all();
+    }
+    return _shared_solution.solution;
+  }
+
+  /// @brief Updates the solution if it is better and notifies all the threads
+  /// @param nsolution The solution 
+  /// @return The updated solution 
+  Solution UpdateSSolAndReturn(Solution &&nsolution) noexcept
+  {
+    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
+    if (IsBetter(nsolution, _shared_solution.solution)) {
+      _shared_solution.solution = std::move(nsolution);
+      _shared_solution.cv.notify_all();
+    }
+    return _shared_solution.solution;
+  }
 
   /// @brief Solve the TSP problem
   /// @param max Maximum cost of the path
@@ -315,15 +374,15 @@ public:
   /// @param min_size Minimum size of the subproblems
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
-  [[nodiscard]] std::vector<PartialSolution> Divide(double max, const PartialSolution &partial,
-    std::size_t min_size = 1) const noexcept;
+  [[nodiscard]] std::vector<PartialSolution>
+    Divide(double max, const PartialSolution &partial, std::size_t min_size = 1) noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution
   /// @param s2 Second solution
   /// @return True if the first solution is better than the second one
   /// @note This function is meant to be used for comparing solutions out of order
-  [[nodiscard]] auto IsBetter(const Solution &s1, const Solution &s2) const noexcept
+  [[nodiscard]] bool IsBetter(const Solution &s1, const Solution &s2) const noexcept
   {
     // If they are the same solution, s1 is not better
     if (s1 == s2) { return false; }

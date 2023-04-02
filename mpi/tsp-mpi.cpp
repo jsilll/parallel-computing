@@ -19,21 +19,10 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
 
   // -- Serial Execution --
 
-  {
-    // Initialize the shared solution and divide the problem
-    auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-    if (max < _shared_solution.solution.cost) { _shared_solution.solution = Solution(max, {}); }
-  }
-
   const auto subproblems = Divide(max, partial, kNumberOfThreads);
 
   // Edge case, if subproblems is empty, then the problem has already been solved
-  if (subproblems.empty()) {
-    {
-      auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-      return _shared_solution.solution;
-    }
-  }
+  if (subproblems.empty()) { return ReadSSol(); }
 
   // -- Parallel Execution --
 
@@ -43,13 +32,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
     const int thread_id = omp_get_thread_num();
 
     // Initialize the thread-local solution
-    auto tsolution = Solution();
-
-    // Update the thread-local solution with the current best solution
-    {
-      auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-      tsolution = _shared_solution.solution;
-    }
+    auto tsolution = ReadSSol();
 
     // Initialize the priority queue with the initial partial solution
     auto queue = PriorityQueue<PartialSolution>();
@@ -61,15 +44,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
       if (++iterations % kCommunicationPeriod == 0) {
-        {
-          auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-          if (IsBetter(_shared_solution.solution, tsolution)) {
-            tsolution = _shared_solution.solution;
-          } else if (IsBetter(tsolution, _shared_solution.solution)) {
-            _shared_solution.solution = tsolution;
-            _shared_solution.cv.notify_all();
-          }
-        }
+        tsolution = UpdateSSolAndReturn(std::move(tsolution));
       }
 
       // Get the node with the lowest bound
@@ -115,25 +90,14 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
       }
     }
 
-    {
-      // Update the global solution with the thread-local solution in case it is better
-      auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-      if (IsBetter(tsolution, _shared_solution.solution)) { _shared_solution.solution = std::move(tsolution); }
-    }
+    UpdateSSol(std::move(tsolution));
   }
 
-  auto fsolution = Solution();
-  {
-    // Read the global solution and return it
-    auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-    fsolution = _shared_solution.solution;
-  }
-
-  return fsolution;
+  return ReadSSol();
 }// namespace tsp
 
 std::vector<PartialSolution>
-  Solver::Divide(const double max, const PartialSolution &partial, const std::size_t min_size) const noexcept
+  Solver::Divide(const double max, const PartialSolution &partial, const std::size_t min_size) noexcept
 {
   // -- Constants --
 
@@ -142,12 +106,7 @@ std::vector<PartialSolution>
 
   // -- Serial Execution --
 
-  auto solution = Solution(max, {});
-
-  {
-    auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-    if (IsBetter(_shared_solution.solution, solution)) { solution = _shared_solution.solution; }
-  }
+  auto solution = UpdateSSolAndReturn(std::move(Solution(max, {})));
 
   // Initialize the priority queue with the root node
   auto queue = PriorityQueue<PartialSolution>();
@@ -197,13 +156,7 @@ std::vector<PartialSolution>
   subproblems.reserve(queue.size());
   while (!queue.empty()) { subproblems.push_back(queue.pop()); }
 
-  {
-    auto lock = std::unique_lock<std::mutex>(_shared_solution.mutex);
-    if (IsBetter(solution, _shared_solution.solution)) {
-      _shared_solution.solution = std::move(solution);
-      _shared_solution.cv.notify_all();
-    }
-  }
+  UpdateSSol(std::move(solution));
 
   return subproblems;
 }
