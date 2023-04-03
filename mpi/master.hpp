@@ -124,10 +124,10 @@ private:
 
     for (int slave = 0; slave < _world_size; ++slave) {
       if (slave != _world_rank) {
+        proto::Send(slave, tsp::PartialSolution{}, true);
 #ifdef DEBUG
         std::cerr << "[M] Joining slave " << slave << "\n";
 #endif
-        proto::Send(slave, tsp::PartialSolution{}, true);
       }
     }
 

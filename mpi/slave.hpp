@@ -121,7 +121,7 @@ private:
   const int _master_rank;
 
   /// @brief Atomic boolean to check if the slave is solving
-  std::atomic_bool _solving{ false };
+  std::atomic_bool _solving{ true };
   /// @brief Atomic boolean to stop the threads
   std::atomic_bool _stop{ false };
   /// @brief Thread for broadcasting the solution
