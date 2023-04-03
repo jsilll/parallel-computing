@@ -220,6 +220,8 @@ public:
     Solution solution{};
     /// @brief Condition variable to notify when the solution is updated
     std::condition_variable cv{};
+    /// @brief Mutex to protect the condition variable
+    mutable std::mutex cv_mutex{};
     /// @brief Mutex to protect the solution
     mutable std::shared_mutex mutex{};
   };
@@ -300,9 +302,13 @@ public:
   /// @return The lower bound
   [[nodiscard]] auto lower_bound() const noexcept { return _lower_bound; }
 
-  /// @brief Returns a reference to the shared solution
-  /// @return The shared solution
-  [[nodiscard]] auto &shared_solution() noexcept { return _shared_solution; }
+  /// @brief Returns the condition variable to the shared solution
+  /// @return The condition variable to the shared solution
+  [[nodiscard]] auto &ssol_cv() noexcept { return _shared_solution.cv; }
+
+  /// @brief Returns the mutex to the shared solution
+  /// @return The mutex to the shared solution
+  [[nodiscard]] auto &ssol_mutex() noexcept { return _shared_solution.cv_mutex; }
 
   /// @brief Reads the solution
   /// @return The solution
@@ -315,49 +321,49 @@ public:
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
   /// @param solver The solver
-  void UpdateSSol(const Solution &nsolution) noexcept
+  void UpdateSSol(const Solution &nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
     if (IsBetter(nsolution, _shared_solution.solution)) {
       _shared_solution.solution = nsolution;
-      _shared_solution.cv.notify_all();
+      if (notify) { _shared_solution.cv.notify_all(); }
     }
   }
 
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
   /// @param solver The solver
-  void UpdateSSol(Solution &&nsolution) noexcept
+  void UpdateSSol(Solution &&nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
     if (IsBetter(nsolution, _shared_solution.solution)) {
       _shared_solution.solution = std::move(nsolution);
-      _shared_solution.cv.notify_all();
+      if (notify) { _shared_solution.cv.notify_all(); }
     }
   }
 
   /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution 
-  /// @return The updated solution 
-  Solution UpdateSSolAndReturn(const Solution &nsolution) noexcept
+  /// @param nsolution The solution
+  /// @return The updated solution
+  Solution UpdateSSolAndReturn(const Solution &nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
     if (IsBetter(nsolution, _shared_solution.solution)) {
       _shared_solution.solution = nsolution;
-      _shared_solution.cv.notify_all();
+      if (notify) { _shared_solution.cv.notify_all(); }
     }
     return _shared_solution.solution;
   }
 
   /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution 
-  /// @return The updated solution 
-  Solution UpdateSSolAndReturn(Solution &&nsolution) noexcept
+  /// @param nsolution The solution
+  /// @return The updated solution
+  Solution UpdateSSolAndReturn(Solution &&nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
     if (IsBetter(nsolution, _shared_solution.solution)) {
       _shared_solution.solution = std::move(nsolution);
-      _shared_solution.cv.notify_all();
+      if (notify) { _shared_solution.cv.notify_all(); }
     }
     return _shared_solution.solution;
   }
@@ -372,10 +378,11 @@ public:
   /// @param max Maximum cost of the path
   /// @param partial Partial solution
   /// @param min_size Minimum size of the subproblems
+  /// @param also_max Whether to also consider min_size as the maximum size of the subproblems
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
   [[nodiscard]] std::vector<PartialSolution>
-    Divide(double max, const PartialSolution &partial, std::size_t min_size = 1) noexcept;
+    Divide(double max, const PartialSolution &partial, std::size_t min_size, bool also_max = false) noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution

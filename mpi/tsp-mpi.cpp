@@ -15,7 +15,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
 
   constexpr auto kCommunicationPeriod{ 1000 };
 
-  const auto kNumberOfThreads = omp_get_max_threads();
+  const auto kNumberOfThreads = omp_get_num_threads();
 
   // -- Serial Execution --
 
@@ -43,9 +43,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
     while (!queue.empty()) {
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
-      if (++iterations % kCommunicationPeriod == 0) {
-        tsolution = UpdateSSolAndReturn(std::move(tsolution));
-      }
+      if (++iterations % kCommunicationPeriod == 0) { tsolution = UpdateSSolAndReturn(std::move(tsolution)); }
 
       // Get the node with the lowest bound
       auto current = queue.pop();
@@ -97,7 +95,7 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
 }// namespace tsp
 
 std::vector<PartialSolution>
-  Solver::Divide(const double max, const PartialSolution &partial, const std::size_t min_size) noexcept
+  Solver::Divide(const double max, const PartialSolution &partial, const std::size_t min_size, const bool also_max) noexcept
 {
   // -- Constants --
 
@@ -106,7 +104,7 @@ std::vector<PartialSolution>
 
   // -- Serial Execution --
 
-  auto solution = UpdateSSolAndReturn(std::move(Solution(max, {})));
+  auto solution = UpdateSSolAndReturn(Solution(max, {}));
 
   // Initialize the priority queue with the root node
   auto queue = PriorityQueue<PartialSolution>();
@@ -119,7 +117,10 @@ std::vector<PartialSolution>
     auto current = queue.pop();
 
     // If the node's bound is higher than the solution cost, no better solution is possible
-    if (current.bound >= solution.cost) { return {}; }
+    if (current.bound >= solution.cost) {
+      UpdateSSol(std::move(solution));
+      return {};
+    }
 
     // If the node's path includes all nodes, it is a complete solution
     if (current.path.size() == _matrix.size()) {
@@ -150,13 +151,13 @@ std::vector<PartialSolution>
     }
   }
 
+  UpdateSSol(std::move(solution));
+
   if (queue.empty()) { return {}; }
 
   auto subproblems = std::vector<PartialSolution>();
   subproblems.reserve(queue.size());
   while (!queue.empty()) { subproblems.push_back(queue.pop()); }
-
-  UpdateSSol(std::move(solution));
 
   return subproblems;
 }

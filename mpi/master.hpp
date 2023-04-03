@@ -16,8 +16,7 @@ public:
   /// @param world_rank The rank in the mpi world communicator
   /// @param world_size The size of the mpi world communicator
   Master(tsp::Solver &solver, const double max, const int world_rank, const int world_size) noexcept
-    : _solver(solver), _max(max), _world_rank(world_rank),
-      _world_size(world_size)
+    : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size)
   {}
 
   /// @brief Run the master node
@@ -65,20 +64,21 @@ private:
 #endif
 
     // Divide the problem into subproblems
-    const auto subproblems = _solver.Divide(_max, { _solver.lower_bound(), 0, { 0 }, { 1 } }, _world_size - 1);
+    const auto subproblems = _solver.Divide(_max, { _solver.lower_bound(), 0, { 0 }, { 1 } }, _world_size - 1, true);
 
     if (!subproblems.empty()) {
       // Keep track of the next subproblem to distribute
       int current{ 0 };
+
+#ifdef DEBUG
+      std::cerr << "[M] Distributing the subproblems\n";
+#endif
 
       // Distribute the initial set of subproblems
       // TODO: change this to a broadcast
       for (int slave = 0; slave < _world_size; ++slave) {
         if (slave != _world_rank) { proto::Send(slave, subproblems[current++]); }
       }
-
-      // Broadcast the current solution in case ours is the best
-      // TODO: proto::Broadcast(solution, _world_rank);
 
       // Dynamically delegate the remaining subproblems to whoever becomes available
       while (current < subproblems.size()) {
@@ -93,18 +93,17 @@ private:
 
         // Update the shared solution in case the slave found a better one
         _solver.UpdateSSol(std::move(nsolution));
-        // TODO: proto::Broadcast(_world_rank, _shared_solution.solution);
       }
-    }
 
-    // Get remaining solutions from slaves
-    for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) {
-        // Wait for the slave to finish
-        const auto message = proto::ReceiveOrThrow(slave, proto::Message::Type::Solution);
-        // Update the solution
-        auto nsolution = tsp::Solution(message.data);
-        _solver.UpdateSSol(std::move(nsolution));
+      // Get remaining solutions from slaves
+      for (int slave = 0; slave < _world_size; ++slave) {
+        if (slave != _world_rank) {
+          // Wait for the slave to finish
+          const auto message = proto::ReceiveOrThrow(slave, proto::Message::Type::Solution);
+          // Update the solution
+          auto nsolution = tsp::Solution(message.data);
+          _solver.UpdateSSol(std::move(nsolution));
+        }
       }
     }
 
