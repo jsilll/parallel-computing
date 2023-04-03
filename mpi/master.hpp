@@ -123,7 +123,12 @@ private:
 #endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) { proto::Send(slave, tsp::Solution{}, true); }
+      if (slave != _world_rank) {
+#ifdef DEBUG
+        std::cerr << "[M] Joining slave " << slave << "\n";
+#endif
+        proto::Send(slave, tsp::PartialSolution{}, true);
+      }
     }
 
     return _solver.ReadSSol();

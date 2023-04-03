@@ -43,11 +43,15 @@ public:
   void Run()
   {
     while (true) {
+#ifdef DEBUG
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Waiting for a partial solution\n";
+#endif
+
       // Wait for a partial solution
       const auto message = proto::ReceiveOrThrow(_master_rank, proto::Message::Type::PartialSolution);
 
 #ifdef DEBUG
-      std::cerr << "[S" << _world_rank << "] Received partial solution\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Received a partial solution\n";
 #endif
 
       // If the master is done, stop
@@ -57,15 +61,21 @@ public:
 
       _solving = true;
 #ifdef DEBUG
-      std::cerr << "[S" << _world_rank << "] Solving partial solution with " << omp_get_num_threads() << " threads\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Starting to solve partial solution\n";
 #endif
       [[maybe_unused]] auto nsolution = _solver.Solve(_max, partial);
 #ifdef DEBUG
-      std::cerr << "[S" << _world_rank << "] Finished solving partial solution\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Finished solving partial solution\n";
 #endif
       _solving = false;
 
+#ifdef DEBUG
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Sending solution\n";
+#endif
       proto::Send(_master_rank, _solver.ReadSSol(), true);
+#ifdef DEBUG
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Sent solution\n";
+#endif
     }
   }
 
@@ -77,7 +87,7 @@ private:
     _solver.ssol_cv().wait(lock, [&] {
       if (!_stop) {
 #ifdef DEBUG
-        std::cerr << "[S" << _world_rank << "] Sent an intermediate solution\n";
+        std::cerr << "[S" + std::to_string(_world_rank) + "] Sending an intermediate solution\n";
 #endif
         proto::Send(_master_rank, _solver.ReadSSol(), false);
       }
@@ -92,7 +102,7 @@ private:
       if (_solving) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); }
       auto message = proto::ReceiveBroadcastOrThrow(_master_rank, proto::Message::Type::Solution);
 #ifdef DEBUG
-      std::cerr << "[S" << _world_rank << "] Received an intermediate solution\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Received an intermediate solution\n";
 #endif
       // Update the shared solution without notifying the condition variable
       _solver.UpdateSSol(tsp::Solution(message.data), false);
