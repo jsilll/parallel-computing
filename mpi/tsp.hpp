@@ -320,7 +320,7 @@ public:
 
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
-  /// @param solver The solver
+  /// @param notify If true, notify all the threads
   void UpdateSSol(const Solution &nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
@@ -332,7 +332,7 @@ public:
 
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
-  /// @param solver The solver
+  /// @param notify If true, notify all the threads
   void UpdateSSol(Solution &&nsolution, const bool notify = true) noexcept
   {
     std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
@@ -344,6 +344,7 @@ public:
 
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
+  /// @param notify If true, notify all the threads
   /// @return The updated solution
   Solution UpdateSSolAndReturn(const Solution &nsolution, const bool notify = true) noexcept
   {
@@ -357,6 +358,7 @@ public:
 
   /// @brief Updates the solution if it is better and notifies all the threads
   /// @param nsolution The solution
+  /// @param notify If true, notify all the threads
   /// @return The updated solution
   Solution UpdateSSolAndReturn(Solution &&nsolution, const bool notify = true) noexcept
   {

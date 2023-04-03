@@ -6,9 +6,11 @@
 
 #include <mpi.h>
 
+#include <omp.h>
+
 #include "tsp.hpp"
 
-/// @brief Encapsulates the code executed by the slave
+/// @brief The slave node
 class Slave
 {
 public:
@@ -25,8 +27,8 @@ public:
     const int master_rank) noexcept
     : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size), _master_rank(master_rank)
   {
-    _broadcast_thread = std::thread(&Slave::BroadcastSolution, this);
     _receive_thread = std::thread(&Slave::ReceiveSolution, this);
+    _broadcast_thread = std::thread(&Slave::BroadcastSolution, this);
   }
 
   ~Slave() noexcept
@@ -38,19 +40,11 @@ public:
   }
 
   /// @brief Run the slave node
-  void Run() const
+  void Run()
   {
-    auto solution = tsp::Solution(_max, {});
-
     while (true) {
-#ifdef DEBUG
-      std::cerr << "[S" << _world_rank << "] Waiting for partial solution\n";
-#endif
-
       // Wait for a partial solution
-      const auto message = _to_read.has_value()
-                             ? std::exchange(_to_read, std::nullopt).value()
-                             : proto::ReceiveOrThrow(_master_rank, proto::Message::Type::PartialSolution);
+      const auto message = proto::ReceiveOrThrow(_master_rank, proto::Message::Type::PartialSolution);
 
 #ifdef DEBUG
       std::cerr << "[S" << _world_rank << "] Received partial solution\n";
@@ -61,16 +55,17 @@ public:
 
       const auto partial = tsp::PartialSolution(message.data);
 
-      auto nsolution = _solver.Solve(solution.cost, partial);
+      _solving = true;
+#ifdef DEBUG
+      std::cerr << "[S" << _world_rank << "] Solving partial solution with " << omp_get_num_threads() << " threads\n";
+#endif
+      [[maybe_unused]] auto nsolution = _solver.Solve(_max, partial);
+#ifdef DEBUG
+      std::cerr << "[S" << _world_rank << "] Finished solving partial solution\n";
+#endif
+      _solving = false;
 
-      if (_solver.IsBetter(nsolution, solution)) {
-        // Send the new solution to the master
-        solution = std::move(nsolution);
-        proto::Send(_master_rank, solution, true);
-      } else {
-        // Send an empty solution to the master
-        proto::Send(_master_rank, tsp::Solution{}, true);
-      }
+      proto::Send(_master_rank, _solver.ReadSSol(), true);
     }
   }
 
@@ -94,17 +89,13 @@ private:
   void ReceiveSolution() noexcept
   {
     while (!_stop) {
-      auto message = proto::Receive(_master_rank);
-      if (message.type == proto::Message::Type::Solution) {
+      if (_solving) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); }
+      auto message = proto::ReceiveBroadcastOrThrow(_master_rank, proto::Message::Type::Solution);
 #ifdef DEBUG
-        std::cerr << "[S" << _world_rank << "] Received an intermediate solution\n";
+      std::cerr << "[S" << _world_rank << "] Received an intermediate solution\n";
 #endif
-        // Update the shared solution without notifying the condition variable
-        _solver.UpdateSSol(tsp::Solution(message.data), false);
-      } else {
-        // Save the message for the main thread to handle
-        _to_read.emplace(message);
-      }
+      // Update the shared solution without notifying the condition variable
+      _solver.UpdateSSol(tsp::Solution(message.data), false);
     }
   }
 
@@ -119,14 +110,12 @@ private:
   /// @brief The rank of the master
   const int _master_rank;
 
+  /// @brief Atomic boolean to check if the slave is solving
+  std::atomic_bool _solving{ false };
   /// @brief Atomic boolean to stop the threads
   std::atomic_bool _stop{ false };
   /// @brief Thread for broadcasting the solution
   std::thread _broadcast_thread;
   /// @brief Thread for receiving the solution
   std::thread _receive_thread;
-
-  /// @brief The partial solution received from the master, in case the
-  /// the receiving thread has received it before
-  std::optional<proto::Message> _to_read{};
 };

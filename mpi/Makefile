@@ -14,7 +14,7 @@ EXEC = tsp-mpi
 all: CFLAGS += -O3
 all: $(EXEC)
 
-debug: CFLAGS += -DDEBUG -g -O0
+debug: CFLAGS += -DDEBUG -g -O0 -fsanitize=address
 debug: $(EXEC) 
 
 $(EXEC): $(OBJ)

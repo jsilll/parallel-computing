@@ -60,7 +60,7 @@ struct Message
   }
 };
 
-// ---- Send Functions ----
+// ---- Send and Receive ----
 
 /// @brief Send a message to a destination
 /// @param message The message to send
@@ -85,7 +85,27 @@ inline void Send(const int dest, const tsp::Solution &solution, const bool finis
   Send(dest, { Message::Type::Solution, finished, solution.Serialize() });
 }
 
-// ---- Broadcast Functions ----
+/// @brief Receive a message from a source
+/// @param author The author to receive the message from
+/// @return The received message
+Message Receive(const int author);
+
+/// @brief Receive a certain type of message from a source or throw an exception otherwise
+/// @param author The author to receive the message from
+/// @param type The expected type of the message
+/// @return The received message in case of success
+inline Message ReceiveOrThrow(const int author, const Message::Type type)
+{
+  const auto message = Receive(author);
+  if (message.type != type) {
+    throw std::runtime_error(
+      "Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));
+  } else {
+    return message;
+  }
+}
+
+// ---- Broadcast ----
 
 /// @brief Broadcast a message to all processes
 /// @param author The rank of the process that is broadcasting the message
@@ -110,20 +130,18 @@ inline void Broadcast(const int author, const tsp::Solution &message, const bool
   Broadcast(author, { Message::Type::Solution, finished, message.Serialize() });
 }
 
-// ---- Receive Functions ----
-
-/// @brief Receive a message from a source
+/// @brief Receive a broadcast message from a source
 /// @param author The author to receive the message from
 /// @return The received message
-Message Receive(const int author);
+Message ReceiveBroadcast(const int author);
 
-/// @brief Receive a certain type of message from a source or throw an exception otherwise
-/// @param author The author to receive the message from
-/// @param type The expected type of the message
-/// @return The received message in case of success
-inline Message ReceiveOrThrow(const int author, const Message::Type type)
+/// @brief Receive a certain type of broadcast message from a source or throw an exception otherwise
+/// @param author The author to receive the message from 
+/// @param type The expected type of the message 
+/// @return The received message in case of success 
+inline Message ReceiveBroadcastOrThrow(const int author, const Message::Type type)
 {
-  const auto message = Receive(author);
+  const auto message = ReceiveBroadcast(author);
   if (message.type != type) {
     throw std::runtime_error(
       "Received unexpected message type " + std::to_string(message.type) + " from " + std::to_string(message.author));

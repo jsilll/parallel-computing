@@ -1,12 +1,14 @@
 #pragma once
 
+#include <atomic>
 #include <iomanip>
+#include <thread>
 
 #include <mpi.h>
 
 #include "proto.hpp"
 
-/// @brief Encapsulates the code executed by the master
+/// @brief The master node
 class Master
 {
 public:
@@ -17,7 +19,16 @@ public:
   /// @param world_size The size of the mpi world communicator
   Master(tsp::Solver &solver, const double max, const int world_rank, const int world_size) noexcept
     : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size)
-  {}
+  {
+    _broadcast_thread = std::thread(&Master::BroadcastSolution, this);
+  }
+
+  ~Master() noexcept
+  {
+    _stop = true;
+    _solver.ssol_cv().notify_all();
+    _broadcast_thread.join();
+  }
 
   /// @brief Run the master node
   void Run()
@@ -67,12 +78,12 @@ private:
     const auto subproblems = _solver.Divide(_max, { _solver.lower_bound(), 0, { 0 }, { 1 } }, _world_size - 1, true);
 
     if (!subproblems.empty()) {
-      // Keep track of the next subproblem to distribute
-      int current{ 0 };
-
 #ifdef DEBUG
       std::cerr << "[M] Distributing the subproblems\n";
 #endif
+
+      // Keep track of the next subproblem to distribute
+      int current{ 0 };
 
       // Distribute the initial set of subproblems
       // TODO: change this to a broadcast
@@ -112,10 +123,25 @@ private:
 #endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) { proto::Send(slave, tsp::Solution{}, false); }
+      if (slave != _world_rank) { proto::Send(slave, tsp::Solution{}, true); }
     }
 
     return _solver.ReadSSol();
+  }
+
+  /// @brief Broadcasts the shared solution
+  void BroadcastSolution() noexcept
+  {
+    auto lock = std::unique_lock(_solver.ssol_mutex());
+    _solver.ssol_cv().wait(lock, [&] {
+      if (!_stop) {
+#ifdef DEBUG
+        std::cerr << "[M] Broadcasting the shared solution\n";
+#endif
+        proto::Broadcast(_world_rank, _solver.ReadSSol());
+      }
+      return _stop.load();
+    });
   }
 
   /// @brief The solver to use
@@ -126,4 +152,9 @@ private:
   const int _world_rank;
   /// @brief The size of the mpi world communicator
   const int _world_size;
+
+  /// @brief Whether the broadcast thread should stop
+  std::atomic_bool _stop{ false };
+  /// @brief The thread used to broadcast the shared solution
+  std::thread _broadcast_thread;
 };
