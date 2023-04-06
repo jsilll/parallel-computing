@@ -9,7 +9,7 @@
 
 namespace tsp {
 
-Solution Solver::Solve(const double max, const PartialSolution &partial) noexcept
+void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 {
   // -- Constants --
 
@@ -19,10 +19,10 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
 
   // -- Serial Execution --
 
-  const auto subproblems = Divide(max, partial, kNumberOfThreads);
+  const auto subproblems = Divide(partial, solution, kNumberOfThreads);
 
   // Edge case, if subproblems is empty, then the problem has already been solved
-  if (subproblems.empty()) { return ReadSSol(); }
+  if (subproblems.empty()) { return; }
 
   // -- Parallel Execution --
 
@@ -32,7 +32,12 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
     const int thread_id = omp_get_thread_num();
 
     // Initialize the thread-local solution
-    auto tsolution = ReadSSol();
+    auto tsolution = tsp::Solution();
+
+#pragma omp critical(solution)
+    {
+      tsolution = solution;
+    }
 
     // Initialize the priority queue with the initial partial solution
     auto queue = PriorityQueue<PartialSolution>();
@@ -43,7 +48,16 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
     while (!queue.empty()) {
       // Periodically update the thread-local solution with the current best solution
       // otherwise, in case the best solution is ours, update the global one.
-      if (++iterations % kCommunicationPeriod == 0) { tsolution = UpdateSSolAndReturn(std::move(tsolution)); }
+      if (++iterations % kCommunicationPeriod == 0) {
+#pragma omp critical(solution)
+        {
+          if (IsBetter(tsolution, solution)) {
+            solution = tsolution;
+          } else if (IsBetter(solution, tsolution)) {
+            tsolution = solution;
+          }
+        }
+      }
 
       // Get the node with the lowest bound
       auto current = queue.pop();
@@ -88,14 +102,15 @@ Solution Solver::Solve(const double max, const PartialSolution &partial) noexcep
       }
     }
 
-    UpdateSSol(std::move(tsolution));
+#pragma omp critical(solution)
+    {
+      if (IsBetter(tsolution, solution)) { solution = std::move(tsolution); }
+    }
   }
-
-  return ReadSSol();
 }// namespace tsp
 
 std::vector<PartialSolution>
-  Solver::Divide(const double max, const PartialSolution &partial, const std::size_t min_size, const bool also_max) noexcept
+  Solver::Divide(const PartialSolution &partial, Solution &solution, const std::size_t min_size) noexcept
 {
   // -- Constants --
 
@@ -103,8 +118,6 @@ std::vector<PartialSolution>
     std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
 
   // -- Serial Execution --
-
-  auto solution = UpdateSSolAndReturn(Solution(max, {}));
 
   // Initialize the priority queue with the root node
   auto queue = PriorityQueue<PartialSolution>();
@@ -117,10 +130,7 @@ std::vector<PartialSolution>
     auto current = queue.pop();
 
     // If the node's bound is higher than the solution cost, no better solution is possible
-    if (current.bound >= solution.cost) {
-      UpdateSSol(std::move(solution));
-      return {};
-    }
+    if (current.bound >= solution.cost) { return {}; }
 
     // If the node's path includes all nodes, it is a complete solution
     if (current.path.size() == _matrix.size()) {
@@ -150,8 +160,6 @@ std::vector<PartialSolution>
       }
     }
   }
-
-  UpdateSSol(std::move(solution));
 
   if (queue.empty()) { return {}; }
 

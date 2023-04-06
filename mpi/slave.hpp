@@ -4,10 +4,7 @@
 #include <optional>
 #include <thread>
 
-#include <mpi.h>
-
-#include <omp.h>
-
+#include "proto.hpp"
 #include "tsp.hpp"
 
 /// @brief The slave node
@@ -26,89 +23,44 @@ public:
     const int world_size,
     const int master_rank) noexcept
     : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size), _master_rank(master_rank)
-  {
-    _receive_thread = std::thread(&Slave::ReceiveSolution, this);
-    _broadcast_thread = std::thread(&Slave::BroadcastSolution, this);
-  }
-
-  ~Slave() noexcept
-  {
-    _stop = true;
-    _receive_thread.join();
-    _broadcast_thread.join();
-    _solver.ssol_cv().notify_all();
-  }
+  {}
 
   /// @brief Run the slave node
-  void Run()
+  void Run() const
   {
+    // Keep track of the best solution
+    auto solution = tsp::Solution(_max, {});
+
     while (true) {
 #ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Waiting for a partial solution\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Waiting for a task\n";
 #endif
 
       // Wait for a partial solution
-      const auto message = proto::ReceiveOrThrow(_master_rank, proto::Message::Type::PartialSolution);
+      const auto msg = proto::ReceiveOrThrow(_master_rank, proto::MsgType::Task).ToTaskMsg();
 
 #ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Received a partial solution\n";
+      std::cerr << "[S" + std::to_string(_world_rank) + "] Received a task from master\n";
 #endif
 
       // If the master is done, stop
-      if (message.finished) { break; }
+      if (msg.finished()) { break; }
 
-      const auto partial = tsp::PartialSolution(message.data);
-
-      _solving = true;
-#ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Starting to solve partial solution\n";
-#endif
-      [[maybe_unused]] auto nsolution = _solver.Solve(_max, partial);
-#ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Finished solving partial solution\n";
-#endif
-      _solving = false;
+      solution = msg.DeserializeSolution();
+      _solver.Solve(msg.DeserializePartialSolution(), solution);
 
 #ifdef DEBUG
       std::cerr << "[S" + std::to_string(_world_rank) + "] Sending solution\n";
 #endif
-      proto::Send(_master_rank, _solver.ReadSSol(), true);
-#ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Sent solution\n";
-#endif
+      proto::Send(_master_rank, { solution });
     }
+
+#ifdef DEBUG
+    std::cerr << "[S" + std::to_string(_world_rank) + "] Finished\n";
+#endif
   }
 
 private:
-  /// @brief Broadcast the solution to the master
-  void BroadcastSolution() const noexcept
-  {
-    auto lock = std::unique_lock(_solver.ssol_mutex());
-    _solver.ssol_cv().wait(lock, [&] {
-      if (!_stop) {
-#ifdef DEBUG
-        std::cerr << "[S" + std::to_string(_world_rank) + "] Sending an intermediate solution\n";
-#endif
-        proto::Send(_master_rank, _solver.ReadSSol(), false);
-      }
-      return _stop.load();
-    });
-  }
-
-  /// @brief Receive a solution from the master
-  void ReceiveSolution() noexcept
-  {
-    while (!_stop) {
-      if (_solving) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); }
-      auto message = proto::ReceiveBroadcastOrThrow(_master_rank, proto::Message::Type::Solution);
-#ifdef DEBUG
-      std::cerr << "[S" + std::to_string(_world_rank) + "] Received an intermediate solution\n";
-#endif
-      // Update the shared solution without notifying the condition variable
-      _solver.UpdateSSol(tsp::Solution(message.data), false);
-    }
-  }
-
   /// @brief The solver to use
   tsp::Solver &_solver;
   /// @brief Maximum value for a solution
@@ -119,13 +71,4 @@ private:
   const int _world_size;
   /// @brief The rank of the master
   const int _master_rank;
-
-  /// @brief Atomic boolean to check if the slave is solving
-  std::atomic_bool _solving{ true };
-  /// @brief Atomic boolean to stop the threads
-  std::atomic_bool _stop{ false };
-  /// @brief Thread for broadcasting the solution
-  std::thread _broadcast_thread;
-  /// @brief Thread for receiving the solution
-  std::thread _receive_thread;
 };

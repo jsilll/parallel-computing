@@ -2,7 +2,6 @@
 
 #include <atomic>
 #include <iomanip>
-#include <thread>
 
 #include <mpi.h>
 
@@ -19,19 +18,10 @@ public:
   /// @param world_size The size of the mpi world communicator
   Master(tsp::Solver &solver, const double max, const int world_rank, const int world_size) noexcept
     : _solver(solver), _max(max), _world_rank(world_rank), _world_size(world_size)
-  {
-    _broadcast_thread = std::thread(&Master::BroadcastSolution, this);
-  }
-
-  ~Master() noexcept
-  {
-    _stop = true;
-    _solver.ssol_cv().notify_all();
-    _broadcast_thread.join();
-  }
+  {}
 
   /// @brief Run the master node
-  void Run()
+  void Run() const
   {
     // Setup std::cout and std::cerr decimal precision
     std::cout << std::fixed << std::setprecision(1);
@@ -63,19 +53,24 @@ private:
 #ifdef DEBUG
     std::cerr << "[M] Solving the problem alone\n";
 #endif
-    return _solver.Solve(_max, { _solver.lower_bound(), 0, { 0 }, { 1 } });
+    auto solution = tsp::Solution(_max, {});
+    _solver.Solve({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution);
+    return solution;
   }
 
   /// @brief Solves the problem using the master and slaves
   /// @return The solution
-  tsp::Solution SolveWithSlaves()
+  tsp::Solution SolveWithSlaves() const
   {
 #ifdef DEBUG
     std::cerr << "[M] Dividing the problem into subproblems\n";
 #endif
 
+    // Keep track of the current best solution
+    auto solution = tsp::Solution(_max, {});
+
     // Divide the problem into subproblems
-    const auto subproblems = _solver.Divide(_max, { _solver.lower_bound(), 0, { 0 }, { 1 } }, _world_size - 1, true);
+    const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, _world_size - 1);
 
     if (!subproblems.empty()) {
 #ifdef DEBUG
@@ -88,34 +83,44 @@ private:
       // Distribute the initial set of subproblems
       // TODO: change this to a broadcast
       for (int slave = 0; slave < _world_size; ++slave) {
-        if (slave != _world_rank) { proto::Send(slave, subproblems[current++]); }
+        if (slave != _world_rank) {
+#ifdef DEBUG
+          std::cerr << "[M] Sending subproblem " << current << " to slave " << slave << "\n";
+#endif
+          proto::Send(slave, { solution, subproblems[current++], false });
+        }
       }
 
       // Dynamically delegate the remaining subproblems to whoever becomes available
       while (current < subproblems.size()) {
         // Wait for a slave to be available
-        const auto message = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::Message::Type::Solution);
+        const auto msg = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::MsgType::Solution).ToSolutionMsg();
 
         // If the slave is done, send it a new subproblem
-        if (message.finished) { proto::Send(message.author, subproblems[current++]); }
+        proto::Send(msg.author(), { solution, subproblems[current++], false });
 
+        auto nsolution = msg.DeserializeSolution();
 
-        auto nsolution = tsp::Solution(message.data);
-
-        // Update the shared solution in case the slave found a better one
-        _solver.UpdateSSol(std::move(nsolution));
+        // Update the solution
+        if (_solver.IsBetter(nsolution, solution)) { solution = std::move(nsolution); }
       }
 
       // Get remaining solutions from slaves
       for (int slave = 0; slave < _world_size; ++slave) {
         if (slave != _world_rank) {
           // Wait for the slave to finish
-          const auto message = proto::ReceiveOrThrow(slave, proto::Message::Type::Solution);
+          const auto msg = proto::ReceiveOrThrow(slave, proto::MsgType::Solution).ToSolutionMsg();
+
+          auto nsolution = msg.DeserializeSolution();
+
           // Update the solution
-          auto nsolution = tsp::Solution(message.data);
-          _solver.UpdateSSol(std::move(nsolution));
+          if (_solver.IsBetter(nsolution, solution)) { solution = std::move(nsolution); }
         }
       }
+    } else {
+#ifdef DEBUG
+      std::cerr << "[M] No subproblems to distribute\n";
+#endif
     }
 
 #ifdef DEBUG
@@ -123,30 +128,10 @@ private:
 #endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) {
-        proto::Send(slave, tsp::PartialSolution{}, true);
-#ifdef DEBUG
-        std::cerr << "[M] Joining slave " << slave << "\n";
-#endif
-      }
+      if (slave != _world_rank) { proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
     }
 
-    return _solver.ReadSSol();
-  }
-
-  /// @brief Broadcasts the shared solution
-  void BroadcastSolution() noexcept
-  {
-    auto lock = std::unique_lock(_solver.ssol_mutex());
-    _solver.ssol_cv().wait(lock, [&] {
-      if (!_stop) {
-#ifdef DEBUG
-        std::cerr << "[M] Broadcasting the shared solution\n";
-#endif
-        proto::Broadcast(_world_rank, _solver.ReadSSol());
-      }
-      return _stop.load();
-    });
+    return solution;
   }
 
   /// @brief The solver to use
@@ -157,9 +142,4 @@ private:
   const int _world_rank;
   /// @brief The size of the mpi world communicator
   const int _world_size;
-
-  /// @brief Whether the broadcast thread should stop
-  std::atomic_bool _stop{ false };
-  /// @brief The thread used to broadcast the shared solution
-  std::thread _broadcast_thread;
 };

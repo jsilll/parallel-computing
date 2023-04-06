@@ -72,6 +72,7 @@ int main(const int argc, const char *argv[])
 {
   if (MPI_Init(const_cast<int *>(&argc), const_cast<char ***>(&argv)) != MPI_SUCCESS) {
     std::cerr << "MPI_Init failed\n";
+    return EXIT_FAILURE;
   }
 
   try {
@@ -82,7 +83,10 @@ int main(const int argc, const char *argv[])
     if (world_rank == MASTER_RANK) { std::cerr << e.what() << "\n"; }
   }
 
-  if (MPI_Finalize() != MPI_SUCCESS) { std::cerr << "MPI_Finalize failed\n"; }
+  if (MPI_Finalize() != MPI_SUCCESS) {
+    std::cerr << "MPI_Finalize failed\n";
+    return EXIT_FAILURE;
+  }
 
-  return 0;
+  return EXIT_SUCCESS;
 }

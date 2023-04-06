@@ -12,7 +12,6 @@
 #include <vector>
 
 namespace tsp {
-
 /// @brief Maximum number of nodes in the graph
 constexpr std::size_t kMaxNodes = 64;
 
@@ -302,89 +301,21 @@ public:
   /// @return The lower bound
   [[nodiscard]] auto lower_bound() const noexcept { return _lower_bound; }
 
-  /// @brief Returns the condition variable to the shared solution
-  /// @return The condition variable to the shared solution
-  [[nodiscard]] auto &ssol_cv() noexcept { return _shared_solution.cv; }
-
-  /// @brief Returns the mutex to the shared solution
-  /// @return The mutex to the shared solution
-  [[nodiscard]] auto &ssol_mutex() noexcept { return _shared_solution.cv_mutex; }
-
-  /// @brief Reads the solution
-  /// @return The solution
-  Solution ReadSSol() noexcept
-  {
-    std::shared_lock<std::shared_mutex> lock(_shared_solution.mutex);
-    return _shared_solution.solution;
-  }
-
-  /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution
-  /// @param notify If true, notify all the threads
-  void UpdateSSol(const Solution &nsolution, const bool notify = true) noexcept
-  {
-    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
-    if (IsBetter(nsolution, _shared_solution.solution)) {
-      _shared_solution.solution = nsolution;
-      if (notify) { _shared_solution.cv.notify_all(); }
-    }
-  }
-
-  /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution
-  /// @param notify If true, notify all the threads
-  void UpdateSSol(Solution &&nsolution, const bool notify = true) noexcept
-  {
-    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
-    if (IsBetter(nsolution, _shared_solution.solution)) {
-      _shared_solution.solution = std::move(nsolution);
-      if (notify) { _shared_solution.cv.notify_all(); }
-    }
-  }
-
-  /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution
-  /// @param notify If true, notify all the threads
-  /// @return The updated solution
-  Solution UpdateSSolAndReturn(const Solution &nsolution, const bool notify = true) noexcept
-  {
-    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
-    if (IsBetter(nsolution, _shared_solution.solution)) {
-      _shared_solution.solution = nsolution;
-      if (notify) { _shared_solution.cv.notify_all(); }
-    }
-    return _shared_solution.solution;
-  }
-
-  /// @brief Updates the solution if it is better and notifies all the threads
-  /// @param nsolution The solution
-  /// @param notify If true, notify all the threads
-  /// @return The updated solution
-  Solution UpdateSSolAndReturn(Solution &&nsolution, const bool notify = true) noexcept
-  {
-    std::unique_lock<std::shared_mutex> lock(_shared_solution.mutex);
-    if (IsBetter(nsolution, _shared_solution.solution)) {
-      _shared_solution.solution = std::move(nsolution);
-      if (notify) { _shared_solution.cv.notify_all(); }
-    }
-    return _shared_solution.solution;
-  }
-
   /// @brief Solve the TSP problem
-  /// @param max Maximum cost of the path
+  /// @param solution Current solution
   /// @param partial Partial solution
   /// @return The length of the shortest path
-  [[nodiscard]] Solution Solve(double max, const PartialSolution &partial) noexcept;
+  void Solve(const PartialSolution &partial, Solution &solution) noexcept;
 
   /// @brief Divide the problem into subproblems
-  /// @param max Maximum cost of the path
   /// @param partial Partial solution
+  /// @param solution Current solution
   /// @param min_size Minimum size of the subproblems
   /// @param also_max Whether to also consider min_size as the maximum size of the subproblems
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
   [[nodiscard]] std::vector<PartialSolution>
-    Divide(double max, const PartialSolution &partial, std::size_t min_size, bool also_max = false) noexcept;
+    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size) noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution
