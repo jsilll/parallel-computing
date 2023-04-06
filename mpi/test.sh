@@ -6,7 +6,7 @@ for file in ../tests/input/*.in; do
     for p in 2 4 8 16 32 64; do
         echo -e "\033[34mTesting $file with $p processes:\033[0m"
 
-        srun -n $p ./tsp-mpi-release $file $max 2>> ../benchmarks/mpi/$p.csv > $output
+        srun -n $p ./tsp-mpi $file $max 2>> ../benchmarks/mpi/$p.csv > $output
 
         if ! diff -q -c $output ../tests/output/${bname%.*}.out > /dev/null
         then
