@@ -74,4 +74,10 @@ The output file will be a text file with the following format:
 
 ## MPI Speedups
 
-TODO
+| Instance                                     |   1 Task   |   2 Tasks   |   4 Tasks   |   8 Tasks   | 16 Tasks | 32 Tasks | 64 Tasks |
+|:---------------------------------------------|-----------:|------------:|------------:|------------:|---------:|---------:|---------:|
+| [gen20-5000.in](tests/input/gen20-5000.in)   |           -|            -|            -|            -|         -|         -|         -|
+| [gen22-25000.in](tests/input/gen22-25000.in) |           -|            -|            -|            -|         -|         -|         -|
+| [gen24-50000.in](tests/input/gen24-50000.in) |           -|            -|            -|            -|         -|         -|         -|
+| [gen26-50000.in](tests/input/gen26-50000.in) |           -|            -|            -|            -|         -|         -|         -|
+| [gen30-5000.in](tests/input/gen30-5000.in)   |           -|            -|            -|            -|         -|         -|         -|
