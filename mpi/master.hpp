@@ -70,7 +70,7 @@ private:
     auto solution = tsp::Solution(_max, {});
 
     // Divide the problem into subproblems
-    const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, _world_size - 1);
+    const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, _world_size - 1, false);
 
     if (!subproblems.empty()) {
 #ifdef DEBUG
@@ -96,13 +96,13 @@ private:
         // Wait for a slave to be available
         const auto msg = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::MsgType::Solution).ToSolutionMsg();
 
-        // If the slave is done, send it a new subproblem
-        proto::Send(msg.author(), { solution, subproblems[current++], false });
-
         auto nsolution = msg.DeserializeSolution();
 
         // Update the solution
         if (_solver.IsBetter(nsolution, solution)) { solution = std::move(nsolution); }
+
+        // If the slave is done, send it a new subproblem
+        proto::Send(msg.author(), { solution, subproblems[current++], false });
       }
 
       // Get remaining solutions from slaves

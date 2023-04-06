@@ -19,7 +19,7 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 
   // -- Serial Execution --
 
-  const auto subproblems = Divide(partial, solution, kNumberOfThreads);
+  const auto subproblems = Divide(partial, solution, kNumberOfThreads, false);
 
   // Edge case, if subproblems is empty, then the problem has already been solved
   if (subproblems.empty()) { return; }
@@ -109,13 +109,16 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
   }
 }// namespace tsp
 
-std::vector<PartialSolution>
-  Solver::Divide(const PartialSolution &partial, Solution &solution, const std::size_t min_size) noexcept
+std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
+  Solution &solution,
+  const std::size_t min_size,
+  const bool also_max) noexcept
 {
   // -- Constants --
 
-  const auto kMinQueueSize =
-    std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
+  auto MinQueueSize = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
+
+  if (also_max) { MinQueueSize = min_size; }
 
   // -- Serial Execution --
 
@@ -125,7 +128,7 @@ std::vector<PartialSolution>
 
   // Process nodes in the priority queue until the queue
   // reaches the minimum size or a solution is found
-  while (!queue.empty() and queue.size() < kMinQueueSize) {
+  while (!queue.empty() and queue.size() < MinQueueSize) {
     // Get the node with the lowest bound
     auto current = queue.pop();
 
