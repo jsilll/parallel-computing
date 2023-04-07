@@ -15,11 +15,10 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 
   constexpr auto kCommunicationPeriod{ 1000 };
 
-  const auto kNumberOfThreads = omp_get_num_threads();
-
   // -- Serial Execution --
 
-  const auto subproblems = Divide(partial, solution, kNumberOfThreads, false);
+  const auto min_size = static_cast<std::size_t>(std::pow(_matrix.size(), 4));
+  const auto subproblems = Divide(partial, solution, min_size, false);
 
   // Edge case, if subproblems is empty, then the problem has already been solved
   if (subproblems.empty()) { return; }
