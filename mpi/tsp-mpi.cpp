@@ -116,9 +116,9 @@ std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
 {
   // -- Constants --
 
-  auto MinQueueSize = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
+  auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
 
-  if (also_max) { MinQueueSize = min_size; }
+  if (also_max) { min_queue_size = min_size; }
 
   // -- Serial Execution --
 
@@ -128,7 +128,7 @@ std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
 
   // Process nodes in the priority queue until the queue
   // reaches the minimum size or a solution is found
-  while (!queue.empty() and queue.size() < MinQueueSize) {
+  while (!queue.empty() and queue.size() < min_queue_size) {
     // Get the node with the lowest bound
     auto current = queue.pop();
 

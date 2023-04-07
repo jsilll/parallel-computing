@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <atomic>
 #include <iomanip>
 
@@ -70,7 +71,8 @@ private:
     auto solution = tsp::Solution(_max, {});
 
     // Divide the problem into subproblems
-    const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, _world_size - 1, false);
+    const auto min_size = static_cast<std::size_t>(std::pow(_solver.size(), 4));
+    const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, min_size, false);
 
     if (!subproblems.empty()) {
 #ifdef DEBUG
