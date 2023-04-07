@@ -17,8 +17,7 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 
   // -- Serial Execution --
 
-  const auto min_size = static_cast<std::size_t>(std::pow(_matrix.size(), 4));
-  const auto subproblems = Divide(partial, solution, min_size, false);
+  const auto subproblems = Divide(partial, solution, omp_get_num_threads(), false);
 
   // Edge case, if subproblems is empty, then the problem has already been solved
   if (subproblems.empty()) { return; }
