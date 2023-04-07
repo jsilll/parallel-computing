@@ -1,43 +1,10 @@
-srun: job 399461 queued and waiting for resources
-srun: job 399461 has been allocated resources
-0.2s
-srun: job 399472 queued and waiting for resources
-srun: job 399472 has been allocated resources
-0.1s
-srun: job 399480 queued and waiting for resources
-srun: job 399480 has been allocated resources
-0.1s
-srun: job 399486 queued and waiting for resources
-srun: job 399486 has been allocated resources
-0.1s
-srun: job 399501 queued and waiting for resources
-srun: job 399501 has been allocated resources
-0.3s
-srun: job 399515 queued and waiting for resources
-srun: job 399515 has been allocated resources
-99.5s
-srun: job 399538 queued and waiting for resources
-srun: job 399538 has been allocated resources
-33.2s
-srun: job 399574 queued and waiting for resources
-srun: job 399574 has been allocated resources
-srun: interrupt (one more within 1 sec to abort)
-srun: StepId=399574.0 tasks 0-31: running
-srun: interrupt (one more within 1 sec to abort)
-srun: StepId=399574.0 tasks 0-31: running
-srun: sending Ctrl-C to StepId=399574.0
-srun: error: lab3p5: tasks 0-8: Interrupt
-srun: error: lab3p5: task 9: Interrupt
-srun: error: lab4p9: task 31: Interrupt
-srun: error: lab4p9: task 30: Interrupt
-srun: forcing job termination
-srun: sending Ctrl-C to StepId=399574.0
-srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
-srun: job abort in progress
-srun: sending Ctrl-C to StepId=399574.0
-srun: sending Ctrl-C to StepId=399574.0
-srun: sending Ctrl-C to StepId=399574.0
-srun: job 399591 queued and waiting for resources
-srun: Job allocation 399591 has been revoked
-srun: job 399597 queued and waiting for resources
-srun: Job allocation 399597 has been revoked
+0.2
+0.1
+0.1
+0.1
+0.3
+99.5
+33.2
+0.0
+0.0
+0.0

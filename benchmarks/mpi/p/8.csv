@@ -1,38 +1,10 @@
-srun: job 399457 queued and waiting for resources
-srun: job 399457 has been allocated resources
-0.0s
-srun: job 399465 queued and waiting for resources
-srun: job 399465 has been allocated resources
-0.0s
-srun: job 399478 queued and waiting for resources
-srun: job 399478 has been allocated resources
-0.0s
-srun: job 399484 queued and waiting for resources
-srun: job 399484 has been allocated resources
-0.1s
-srun: job 399498 queued and waiting for resources
-srun: job 399498 has been allocated resources
-0.3s
-srun: job 399509 queued and waiting for resources
-srun: job 399509 has been allocated resources
-53.9s
-srun: job 399532 queued and waiting for resources
-srun: job 399532 has been allocated resources
-38.6s
-srun: job 399551 queued and waiting for resources
-srun: job 399551 has been allocated resources
-95.9s
-srun: job 399589 queued and waiting for resources
-srun: job 399589 has been allocated resources
-srun: interrupt (one more within 1 sec to abort)
-srun: StepId=399589.0 tasks 0-7: running
-srun: interrupt (one more within 1 sec to abort)
-srun: StepId=399589.0 tasks 0-7: running
-srun: sending Ctrl-C to StepId=399589.0
-srun: forcing job termination
-srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
-slurmstepd: error: *** STEP 399589.0 ON lab1p10 CANCELLED AT 2023-04-06T18:26:33 ***
-srun: sending Ctrl-C to StepId=399589.0
-srun: job abort in progress
-srun: job 399595 queued and waiting for resources
-srun: Job allocation 399595 has been revoked
+0.0
+0.0
+0.0
+0.1
+0.3
+53.9
+38.6
+95.9
+0.0
+0.0

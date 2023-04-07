@@ -1,40 +1,10 @@
-srun: job 399932 queued and waiting for resources
-srun: job 399932 has been allocated resources
-0.5s
-srun: job 399942 queued and waiting for resources
-srun: job 399942 has been allocated resources
-0.5s
-srun: job 399950 queued and waiting for resources
-srun: job 399950 has been allocated resources
-0.6s
-srun: job 399960 queued and waiting for resources
-srun: job 399960 has been allocated resources
-0.5s
-srun: job 399970 queued and waiting for resources
-srun: job 399970 has been allocated resources
-0.6s
-srun: job 399982 queued and waiting for resources
-srun: job 399982 has been allocated resources
-92.6s
-srun: job 399994 queued and waiting for resources
-srun: job 399994 has been allocated resources
-14.4s
-srun: job 400006 queued and waiting for resources
-srun: job 400006 has been allocated resources
-41.6s
-srun: job 400018 queued and waiting for resources
-srun: job 400018 has been allocated resources
-srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
-slurmstepd: error: *** STEP 400018.0 ON lab3p5 CANCELLED AT 2023-04-06T21:31:52 DUE TO TIME LIMIT ***
-srun: error: lab3p10: tasks 30-39: Terminated
-srun: error: lab3p9: tasks 20-29: Terminated
-srun: error: lab3p8: tasks 10-19: Terminated
-srun: error: lab3p5: tasks 0-9: Terminated
-srun: error: lab4p9: tasks 44-47: Terminated
-srun: error: lab4p8: tasks 40-43: Terminated
-srun: error: lab7p2: tasks 60-63: Terminated
-srun: error: lab6p4: tasks 48-53: Terminated
-srun: error: lab6p5: tasks 54-55,57-59: Terminated
-srun: error: lab6p5: task 56: Terminated
-srun: job 400058 queued and waiting for resources
-srun: Job allocation 400058 has been revoked
+0.5
+0.5
+0.6
+0.5
+0.6
+92.6
+14.4
+41.6
+0.0
+0.0

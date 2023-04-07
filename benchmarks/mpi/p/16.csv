@@ -1,26 +1,10 @@
-srun: job 399458 queued and waiting for resources
-srun: job 399458 has been allocated resources
-0.1s
-srun: job 399471 queued and waiting for resources
-srun: job 399471 has been allocated resources
-0.1s
-srun: job 399479 queued and waiting for resources
-srun: job 399479 has been allocated resources
-0.1s
-srun: job 399485 queued and waiting for resources
-srun: job 399485 has been allocated resources
-0.1s
-srun: job 399499 queued and waiting for resources
-srun: job 399499 has been allocated resources
-0.3s
-srun: job 399512 queued and waiting for resources
-srun: job 399512 has been allocated resources
-46.6s
-srun: job 399535 queued and waiting for resources
-srun: job 399535 has been allocated resources
-41.5s
-100.5s
-srun: job 399590 queued and waiting for resources
-srun: Job allocation 399590 has been revoked
-srun: job 399596 queued and waiting for resources
-srun: Job allocation 399596 has been revoked
+0.1
+0.1
+0.1
+0.1
+0.3
+46.6
+41.5
+100.5
+0.0
+0.0

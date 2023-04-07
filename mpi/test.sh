@@ -1,6 +1,6 @@
 output=/tmp/tsp.out
 
-for file in ../tests/input/*.in; do
+for file in ../tests/input/*.in; do 
     bname=$(basename $file)
     max=$(echo $bname | cut -d'-' -f2 | cut -d'.' -f1)
     for p in 2 4 8 16 32 64; do
