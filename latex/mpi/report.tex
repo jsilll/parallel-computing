@@ -72,7 +72,7 @@ Despite being extremely scalable, this coarse grained approach to communication 
 
 \subsection{Subdivision Impact on Performance}
 
-The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. In the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse grained communication since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently, thus reducing the amount of wasted computation time.
+The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. In the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse grained communication since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently, thus reducing the amount of wasted computation time but increasing the communication overhead and time spent by the master dividing the search space.
 
 Thus, striking the right balance between intial sequential work, wasted computation time and communication overhead is crucial to achieving the best performance of the algorithm. In our implementation, we set $S=|V|^4$. This value was chosen based on the results of our experiments which are discussed in the next section.
 
