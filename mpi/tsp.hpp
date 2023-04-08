@@ -1,14 +1,12 @@
 #pragma once
 
 #include <bitset>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <limits>
 #include <list>
-#include <shared_mutex>
 #include <vector>
 
 namespace tsp {
@@ -209,27 +207,14 @@ struct PartialSolution
 class Solver
 {
 public:
-  /// @brief Structure to represent the shared solution
-  struct SharedSolution
-  {
-    /// @brief The solution
-    Solution solution{};
-    /// @brief Condition variable to notify when the solution is updated
-    std::condition_variable cv{};
-    /// @brief Mutex to protect the condition variable
-    mutable std::mutex cv_mutex{};
-    /// @brief Mutex to protect the solution
-    mutable std::shared_mutex mutex{};
-  };
-
 private:
   /// @brief Adjacency list representation
   AdjacencyList _adj;
   /// @brief Graph representation
   GraphMatrix _matrix;
-  /// @brief The shared solution
-  SharedSolution _shared_solution;
 
+  /// @brief Number of edges in the graph
+  std::size_t _edges{ 0 };
   /// @brief Initial lower bound
   double _lower_bound{ 0 };
   /// @brief Vector of minimum edges
@@ -260,6 +245,7 @@ public:
         _matrix[i][edge.to] = edge.cost;
         _matrix[edge.to][i] = edge.cost;
       }
+      _edges += _adj[i].size();
     }
 
     // Compute the lower bound
@@ -286,13 +272,15 @@ public:
 
     // Divide the lower bound by two because we add each edge twice
     _lower_bound /= 2;
-
-    _shared_solution.solution = { std::numeric_limits<double>::infinity(), {} };
   }
 
-  /// @brief Returns the size of the graph
-  /// @return The size of the graph
-  [[nodiscard]] auto size() const noexcept { return _adj.size(); }
+  /// @brief Returns the number of nodes in the graph
+  /// @return The number of nodes in the graph
+  [[nodiscard]] auto nodes() const noexcept { return _adj.size(); }
+
+  /// @brief Returns the number of edges in the graph
+  /// @return The number of edges in the graph
+  [[nodiscard]] auto edges() const noexcept { return _edges; }
 
   /// @brief Returns the lower bound
   /// @return The lower bound

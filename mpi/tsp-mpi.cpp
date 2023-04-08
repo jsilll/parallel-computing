@@ -107,13 +107,19 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
   }
 }// namespace tsp
 
-std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
-  Solution &solution,
-  const std::size_t min_size) noexcept
+std::vector<PartialSolution>
+  Solver::Divide(const PartialSolution &partial, Solution &solution, const std::size_t min_size) noexcept
 {
   // -- Constants --
 
-  auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
+  std::size_t effective_edges{ 0 };
+  for (std::size_t i = 0; i < _adj.size(); ++i) {
+    for (const auto &edge : _adj[i]) {
+      if (!partial.visited[edge.to] or !partial.visited[i]) { ++effective_edges; }
+    }
+  }
+
+  auto min_queue_size = std::max(effective_edges, min_size);
 
   // -- Serial Execution --
 
