@@ -68,7 +68,10 @@ Contrary to the shared memory implementation, in the message passing implementat
 
 To further improve the performance of the algorithm, besides sending the sub-problems to the slaves, the master also sends the current best solution found so far. This allows the slaves to prune their search space as much as possible, reducing the amount of work they have to do. 
 
+In the edge case where the master is the only processor available, the algorithm will simply run using OpenMP's parallelization on the master process. Thus, the achieved speedup will be the same as the one achieved by the shared memory implementation.
+
 Despite being extremely scalable, this coarse grained approach to communication is not without its drawbacks. Since the slaves are only informed of the current best solution at the beginning of processing each sub-problem, they are not able to update their current best solution if some other slave finds a better solution. This means that the slaves may be wasting computation time by exploring paths that are no longer worth exploring. As we will discuss in the next section, the coarse grained communication can be compensated by increasing the number of initial subdivisions of the search space.
+
 
 \subsection{Subdivision Impact on Performance}
 
