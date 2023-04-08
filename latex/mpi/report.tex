@@ -1,4 +1,3 @@
-% Document Setup
 \documentclass[a4paper, 11pt]{article}
 
 \usepackage{bm}
@@ -29,15 +28,16 @@
 \graphicspath{{figures}}
  
 % Title, Author, Date
-\title{Traveling Salesman Problem: Parallel Implementation using OpenMP and Performance Analysis}
+\title{Traveling Salesman Problem: Parallel Implementation using MPI and Performance Analysis}
 \author{Guilherme Gonçalves, João Silveira}
 \date{\today}
 
 % Document Start
 \begin{document}
+
 \maketitle
 \begin{abstract}
-	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP). The algorithm utilizes a shared memory approach implemented using OpenMP \cite{openmp}. The results show that the parallelized algorithm significantly improves computation times compared to the serial implementation. More concretely, the parallel version achieves speedups of up to 8x with 8 threads on a 12-thread machine. Overall, our findings suggest that the branch and bound algorithm with OpenMP parallelization scales well to large TSP instances.
+	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP) using a hybrid approach that combines Message Passing Interface \cite{mpi} (MPI) for distributed computing and OpenMP \cite{openmp} for thread-level parallelism that is capable of leveraging high-performance computing clusters. We also analyze the performance of the implementation on various cluster configurations, including different number of processors and problem sizes. Our experimental results demonstrate significant speedup and scalability of the proposed algorithm.
 \end{abstract}
 \pagebreak
 
@@ -45,45 +45,62 @@
 %\pagebreak
 
 \section{Introduction}
-The algorithm used in this study employs a branch and bound technique to solve TSP. In this approach, the search space is divided into smaller sub-problems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. In this study, we will focus our attention on the most important implementation details for the parallelization of the algorithm as well as measuring its performance with a varying numbers of threads.
 
-\subsection{Serial Implementation}
-The serial implementation of the branch and bound algorithm for the TSP is based on the pseudocode presented in the project's description. The algorithm starts by computing the global lower bound for any Hamiltonian path \cite{hamiltonian} in the graph. Then, by using a priority queue ordered in ascending order by the lower bound of each sub-problem, it explores the search tree and discards all sub-problems that have a lower bound greater than the current best solution. The algorithm terminates when the priority queue is either empty or when the next best sub-problem has a lower bound greater than the current best solution.
+The algorithm used in this study employs a branch and bound technique to solve the TSP. In this approach, the search space is divided into smaller sub-problems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. 
 
-Besides not being able to fully take advantage of the available computational resources, the serial implementation is also limited by the memory overhead associated with having to maintain the full search tree in memory during the whole execution. This problem can be addressed by breaking the TSP into smaller, independent sub-problems. This approach will be introduced in the next section.
+In this study, we will focus our attention on the most important implementation details for the efficient distribution of the algorithm's workload across multiple processors using a message passing approach. We will also analyze its performance with a varying number of processors, problem sizes and number of subdivisions of the search space.
 
-\section{Parallel Implementation}
-The suggested parallelization approach can be divided into two parts: a serial and a parallel one. The serial section initializes the solution with the maximum possible cost and an empty path and initializes a priority queue with the root node. Then, nodes in the priority queue are processed until the queue reaches a minimum size of $S$ or a solution that was proven to be optimal is found, in which case the parallel section is skipped and the algorithm terminates early.
+\subsection{Shared Memory Implementation}
 
-After that, if no optimal solution has been found so far, the parallel section starts by loading the sub-problems from the priority queue into a vector and processes them in parallel using OpenMP's \texttt{parallel for} directive. Here, there's two important implementation details: the first is that the sub-problems should be processed in the same order as they were stored in the priority queue, this way, the likelihood of finding an optimal solution earlier in the processing is higher thus allowing threads to discard as much work as possible; the second one is that the for loop's schedule must be set to \texttt{dynamic}, this is crucial since the workload is not evenly distributed among threads. Some threads will finish processing a sub-problem earlier than others because they may have proven that there's no path that can be better than the current best solution. If the scheduling was set to \texttt{static}, some threads would be idle while others would still be processing sub-problems, this would result in a serious performance loss. Furthermore, from the experiments we conducted, we concluded that the \texttt{guided} scheduling overhead makes it not worth it to use it for this particular problem.
+In the previous report, we presented a parallel implementation of the TSP using a shared memory approach with OpenMP. This previous implementation divides the search space into $S$ smaller sub-problems and dynamically assigns them to threads, allowing them to solve separate parts of the TSP in parallel. In this algorithm, each thread maintains its own thread-local solution and, periodically, every $I$ iterations, compares its thread-local solution with the global shared one and updates one or the other depending on which one is better. We concluded that the algorithm's performance is highly dependent on the values of $S$ and $I$ as well as being extremely sensitive to the scheduling policy used by the \texttt{parallel for} directive due to the imbalance in the workload distribution among different sub-problems.
 
-Each thread maintains its own thread-local solution and, periodically, every $I$ iterations, each thread compares its thread-local solution with the global shared one and updates one or the other depending on which one is better. This way, the algorithm can terminate early if any thread finds a solution better than the current best one. The algorithm handles the case when two solutions with the same cost are found by using a tie-breaking algorithm that simulates each solution's progress on a priority queue, as if the algorithm was running serially. The solution that reaches the end of the priority queue first is considered better. This algorithm doesn't introduce any overhead since it only runs when two solutions with the same cost are found which is an extremely rare case.
+Our results showed that the algorithm best performs when $S=|V|^2$ and $I=1000$, where $|V|$ is the number of vertices in the graph and with the scheduling policy set to \texttt{dynamic}. The same settings will be used in this report's implementation which means that each processor of the cluster will locally solve its assigned sub-problems using these same settings.
 
-In the next section, we will discuss the impact that both the $S$ and $I$ parameters have on the performance of the algorithm.
+The message passing implementation presented in this report borrows the same key ideas from the shared memory implementation. More specifically, the scheduling policy and the value of $S$ will behave in a very similar way. From now on, we will refer to the number of divisions of the search space for the message passing implementation as $S$.
 
-\subsection{Parameters Impact on Performance}
-The parameter $S$ represents the minimum size for the initial vector of sub-problems to be processed in parallel. If the value of $S$ is too large, it will require a large amount of memory to store the initial sub-problems. On the other hand, if $S$ is too low, there may not be sufficient sub-problems for all threads, and, beyond that, the graph may not be sufficiently explored yet. This can lead to premature convergence and cause the first sub-problems to contain suboptimal solutions thus hindering the algorithm's performance. Therefore, it's important to choose an optimal value of $S$ that strikes a balance between memory usage and exploration of the search space.
+\section{Message Passing Implementation}
 
-The parameter $I$ represents the number of iterations after which each thread reads/writes to the shared solution variable. A smaller value of $I$ means that the threads will update their solutions more frequently, which could potentially result in faster convergence. However, frequent updates may introduce additional overhead in synchronization between threads, which slows down the overall computation. A larger value of $I$ means that the threads will update their solutions less frequently, which reduces the synchronization overhead but also potentially slows down the convergence of the algorithm since threads will spend more time processing sub-problems that have already been proven to be suboptimal by some other thread.
+The proposed algorithm employs a master-slave scheme where the master process is responsible for distributing the workload among the slave processes. This approach is well suited for the TSP problem since the master can dynamically assign sub-problems to the slaves as they become available.
 
-Therefore, when choosing values for $S$ and $I$, it is important to strike a balance between exploration and exploitation, as well as minimizing communication and synchronization overheads. The optimal values of $S$ and $I$ will depend on the specific problem being solved and the characteristics of the computing environment being used.
+Firstly, the master process starts by dividing the search space into $S$ sub-problems. The master then sends each processor their first sub-problem. When a slave finishes, the master compares the received solution with its current best solution and updates it if necessary and sends back the slave the next sub-problem. This process continues until all sub-problems have been solved. Finally, once all the sub-problems have been delegated, the master waits for any remaining slaves to finish and then sends a termination signal to all of them.
 
-In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$ iterations, where $|V|$ is the number of vertices in the graph. These values were chosen based on the results of our experiments, which are presented in the next section.
+Contrary to the shared memory implementation, in the message passing implementation, we opted for a coarse grained approach to communication. Instead of each slave sending its current best solution to the master every $I$ iterations, the master will only receive solutions from the slaves when they finish solving their sub-problem. This approach is beneficial since it reduces the amount of communication between the master and the slaves, which, in a message passing environment, is much more costly than in a shared memory environment. This makes the algorithm extremely scalable since it mitigates the communication overhead as the number of processors increases. For systems with an extreme number of processors, this approach can be further improved by using masters, allowing the algorithm to scale to an almost unlimited number of processors.
+
+To further improve the performance of the algorithm, besides sending the sub-problems to the slaves, the master also sends the current best solution found so far. This allows the slaves to prune their search space as much as possible, reducing the amount of work they have to do. 
+
+Despite being extremely scalable, this coarse grained approach to communication is not without its drawbacks. Since the slaves are only informed of the current best solution at the beginning of processing each sub-problem, they are not able to update their current best solution if some other slave finds a better solution. This means that the slaves may be wasting computation time by exploring paths that are no longer worth exploring. As we will discuss in the next section, the coarse grained communication can be compensated by increasing the number of initial subdivisions of the search space.
+
+\subsection{Subdivision Impact on Performance}
+
+The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. In the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse grained communication since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently, thus reducing the amount of wasted computation time.
+
+Thus, striking the right balance between intial sequential work, wasted computation time and communication overhead is crucial to achieving the best performance of the algorithm. In our implementation, we set $S=|V|^4$. This value was chosen based on the results of our experiments which are discussed in the next section.
 
 \section{Evaluation}
+
+To test this hypothesis, we ran the algorithm with $S=|V|$, $S=|V|^2$ and $S=|V|^3$ and compared the execution times. The results are shown in Figure \ref{fig:p_speedups}. As we can see, the execution time increases as the number of subdivisions increases. This is expected since the slaves are now able to update their current best solution more frequently, thus reducing the amount of wasted computation time. However, the increase in execution time is not linear. This is due to the fact that the slaves are now able to update their current best solution more frequently, but they are also sending more messages to the master, thus increasing the communication overhead.
+
 \begin{figure}[H]
 	\begin{center}
-		\includegraphics[scale=.43]{tasks.png}
+		\includegraphics[scale=.43]{p_speedups.png}
 		\caption{Execution times for different $S$ values}
-		\label{fig:tasks}
+		\label{fig:p_speedups}
 	\end{center}
 \end{figure}
 
 \begin{figure}[H]
 	\begin{center}
-		\includegraphics[scale=.43]{communication.png}
+		\includegraphics[scale=.43]{v2_speedups.png}
 		\caption{Execution times for different $I$ values}
-		\label{fig:communication}
+		\label{fig:v2_speedups}
+	\end{center}
+\end{figure}
+
+\begin{figure}[H]
+	\begin{center}
+		\includegraphics[scale=.43]{v4_speedups.png}
+		\caption{Execution times for different $S$ and $I$ values}
+		\label{fig:v4_speedups}
 	\end{center}
 \end{figure}
 
@@ -105,7 +122,7 @@ In our implementation, we set $S$ to $|V|^2$ and $I$ to $1000$ iterations, where
 	\end{center}
 \end{table}
 
-All the benchmarks were conducted on a Linux machine powered by a 6-core Intel(R) Core(TM) i5-10500 CPU with 16 GB of RAM. For the $S$ and $I$ parameters, the system was tested with a fixed number of threads of 4, the results are presented in figures \ref{fig:tasks} and \ref{fig:communication}, respectively. Furthermore, the smaller TSP instances were not used in the experiments since they were too small to be able to provide insights about the performance of the algorithm.
+All the benchmarks were conducted on a Linux machine powered by a 6-core Intel(R) Core(TM) i5-10500 CPU with 16 GB of RAM. For the $S$ and $I$ parameters, the system was tested with a fixed number of threads of 4, the results are presented in figures and, respectively. Furthermore, the smaller TSP instances were not used in the experiments since they were too small to be able to provide insights about the performance of the algorithm.
 
 Regarding the $S$ parameter, we decided to test the system with the values $P$, $10P$, $100P$, $|V|$ and $|V|^2$, where $P$ is the number of threads and $|V|$ is the number of vertices in the graph. As expected, higher values of $S$ tend to yield better performance since the likelihood of finding an optimal solution early on is much higher. We decided to stick with $S=|V|^2$ since it provides a good balance between exploration and exploitation and scales well with the complexity of the problem.
 
