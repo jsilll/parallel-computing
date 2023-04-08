@@ -112,21 +112,7 @@ std::vector<PartialSolution>
 {
   // -- Constants --
 
-  std::size_t effective_edges{ 0 };
-  for (std::size_t node = 0; node < _adj.size(); ++node) {
-    for (const auto &edge : _adj[node]) {
-      // Edges count for computing the minimum queue size if:
-      // - connected to the root
-      // - connected to the current node
-      // - none of the nodes have been visited
-      if (node == 0 or edge.to == 0 or node == partial.path.back() or edge.to == partial.path.back()
-          or (not partial.visited[node] and not partial.visited[edge.to])) {
-        ++effective_edges;
-      }
-    }
-  }
-
-  auto min_queue_size = std::max(effective_edges, min_size);
+  const auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size(), 2)), min_size);
 
   // -- Serial Execution --
 
