@@ -46,7 +46,7 @@
 
 \section{Introduction}
 
-The algorithm used in this study employs a branch and bound technique to solve the TSP. In this approach, the search space is divided into smaller sub-problems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization. 
+The algorithm used in this study employs a branch and bound technique to solve the TSP. In this approach, the search space is divided into smaller sub-problems that are explored iteratively. The algorithm maintains lower bounds for incomplete paths and uses them to prune the search tree, reducing the search space as much as possible. The branch and bound technique has been shown to be effective in solving various optimization problems, and it is a natural fit for parallelization.
 
 In this study, we will focus our attention on the most important implementation details for the efficient distribution of the algorithm's workload across multiple processors using a message passing approach. We will also analyze its performance with a varying number of processors, problem sizes and number of subdivisions of the search space to be distributed among the different processors in the cluster.
 
@@ -69,7 +69,7 @@ As mentioned in section \ref{sec:shared}, this scheduling policy is similar to t
 
 Contrary to the shared memory implementation, we opted for a coarse-grained approach to communication. Instead of each slave sending its current best solution to the master periodically, the master will only receive solutions from the slaves once they finish solving their sub-problem. This approach is beneficial since it reduces the amount of communication between the master and the slaves, which, in a message passing environment, is much more costly than in a shared memory environment. This makes the algorithm extremely scalable since it mitigates the communication overhead as the number of processors increases. For systems with an extreme number of processors, this approach can be further improved by using multiple master nodes, allowing the algorithm to scale to an almost unlimited number of processors.
 
-To further improve the performance of the algorithm, the master will also send the current best solution along with the sub-problem it is assigning to a slave. This allows the slaves to prune their search space as much as possible, reducing the amount of work they have to do. 
+To further improve the performance of the algorithm, the master will also send the current best solution along with the sub-problem it is assigning to a slave. This allows the slaves to prune their search space as much as possible, reducing the amount of work they have to do.
 
 Despite being extremely scalable, this coarse-grained approach to communication is not without its drawbacks. Since the slaves are only informed of the current best solution at the beginning of processing each sub-problem, they are not able to update their current best solution if some other slave finds a better one while they are still working on their sub-problem. This means that the slaves may be wasting computation time by exploring paths that are no longer worth exploring. The drawbacks of this coarse-grained communication scheme can be compensated by increasing the number of initial subdivisions of the search space. We will discuss this in more detail in the next section.
 
@@ -77,9 +77,9 @@ Finally, in the case of a cluster with only one processor, the algorithm will si
 
 \subsection{Subdivision Impact on Performance}
 
-The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. For the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse-grained communication, since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently and thus reducing the amount of wasted computation time. 
+The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. For the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse-grained communication, since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently and thus reducing the amount of wasted computation time.
 
-However, having a higher subdivision also has its drawbacks. The higher the subdivision, the more sub-problems the master has to send to the slaves which increases the communication overhead. Furthermore, the higher the subdivision, the more sub-problems the master has to initially expand and keep track of, which not only increases the initial sequential work, but also increases the memory footprint of the algorithm for the master process. 
+However, having a higher subdivision also has its drawbacks. The higher the subdivision, the more sub-problems the master has to send to the slaves which increases the communication overhead. Furthermore, the higher the subdivision, the more sub-problems the master has to initially expand and keep track of, which not only increases the initial sequential work, but also increases the memory footprint of the algorithm for the master process.
 
 Thus, finding the right balance between initial sequential work, communication overhead and wasted computation time is crucial to achieving the best performance of the algorithm. We hypothesized that a higher subdivision value would be necessary to achieve the best performance of the algorithm. In the proposed implementation, we set $S=|V|^4$. This value was chosen based on the results of our experiments which are discussed in detail in the next section.
 
@@ -88,7 +88,7 @@ Thus, finding the right balance between initial sequential work, communication o
 \begin{figure}[H]
 	\begin{center}
 		\includegraphics[scale=.35]{p_speedups.png}
-		\caption{Speedups for $S=P$}	 
+		\caption{Speedups for $S=P$}
 		\label{fig:p_speedups}
 	\end{center}
 \end{figure}
@@ -111,7 +111,7 @@ Thus, finding the right balance between initial sequential work, communication o
 
 To test our hypothesis, we ran the algorithm with $S=P$, $S=|V|^2$ and $S=|V|^4$ and compared the achieved speedups relative to the sequential implementation, these results are shown in Figures \ref{fig:p_speedups}, \ref{fig:v2_speedups} and \ref{fig:v4_speedups}, respectively.
 
-As expected, for the $S=P$ case, the speedup is very low and, for the larger instances, the system terminated the jobs before the algorithm could finish. For the $S=|V|^2$ case, the achieved speedup is much higher and, for the larger instances, the algorithm was mostly able to finish executing. 
+As expected, for the $S=P$ case, the speedup is very low and, for the larger instances, the system terminated the jobs before the algorithm could finish. For the $S=|V|^2$ case, the achieved speedup is much higher and, for the larger instances, the algorithm was mostly able to finish executing.
 
 However, for the $S=|V|^4$ case, the achieved speedup is much higher than the previous two cases and, not only that, but the algorithm scales much better with the increase in the number of processors in the cluster. This is due to the fact that the slaves are now able to update their current best solution much more frequently and thus discarding more paths that are no longer worth exploring.
 
@@ -119,15 +119,15 @@ Finally, we present a table with the achieved speedups for the $S=|V|^4$ case ra
 
 \begin{table}[H]
 	\begin{center}
-		\begin{tabular}{lrrrr}
+		\begin{tabular}{lrrrrrrr}
 			\toprule
-			Instance       & 1 Thread & 2 Threads & 4 Threads & 8 Threads \\
+			{}             & 1   & 2   & 4   & 8    & 16   & 32   & 64   \\
 			\midrule
-			gen20-5000.in  & 1.61     & 2.83      & 4.76      & 4.26      \\
-			gen22-25000.in & 1.77     & 2.94      & 4.74      & 3.41      \\
-			gen24-50000.in & 1.73     & 4.45      & 7.52      & 8.07      \\
-			gen26-50000.in & 1.30     & 2.31      & 3.88      & 3.84      \\
-			gen30-5000.in  & 0.77     & 1.62      & 3.40      & 3.97      \\
+			gen20-5000.in  & 7.8 & 3.2 & 9.2 & 16.3 & 24.5 & 35.0 & 18.9 \\
+			gen22-25000.in & 5.7 & 2.6 & 7.4 & 13.0 & 22.8 & 34.8 & 38.4 \\
+			gen24-50000.in & 9.5 & 2.4 & 6.4 & 8.1  & 9.5  & 10.9 & 9.1  \\
+			gen26-50000.in & 5.3 & 1.1 & 2.4 & 4.1  & 6.5  & 5.7  & 5.8  \\
+			gen30-5000.in  & 6.1 & 0.8 & 2.4 & 4.4  & 8.3  & 12.0 & 16.8 \\
 			\bottomrule
 		\end{tabular}
 		\caption{Speedups with $S=|V|^4$ relative to the serial implementation}
