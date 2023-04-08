@@ -60,10 +60,10 @@ void Exec(const int argc, const char *argv[])
 
   // Run the master or the slave
   if (world_rank == MASTER_RANK) {
-    auto master = Master(solver, max_value, MASTER_RANK, world_size);
+    const auto master = Master(solver, max_value, MASTER_RANK, world_size);
     master.Run();
   } else {
-    auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
+    const auto slave = Slave(solver, max_value, world_rank, world_size, MASTER_RANK);
     slave.Run();
   }
 }
@@ -81,6 +81,7 @@ int main(const int argc, const char *argv[])
     int world_rank{};
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     if (world_rank == MASTER_RANK) { std::cerr << e.what() << "\n"; }
+    MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
   }
 
   if (MPI_Finalize() != MPI_SUCCESS) {

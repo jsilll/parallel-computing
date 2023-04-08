@@ -15,11 +15,9 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 
   constexpr auto kCommunicationPeriod{ 1000 };
 
-  const auto kNumberOfThreads = omp_get_num_threads();
-
   // -- Serial Execution --
 
-  const auto subproblems = Divide(partial, solution, kNumberOfThreads, false);
+  const auto subproblems = Divide(partial, solution, omp_get_num_threads());
 
   // Edge case, if subproblems is empty, then the problem has already been solved
   if (subproblems.empty()) { return; }
@@ -111,14 +109,11 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
 
 std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
   Solution &solution,
-  const std::size_t min_size,
-  const bool also_max) noexcept
+  const std::size_t min_size) noexcept
 {
   // -- Constants --
 
   auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
-
-  if (also_max) { min_queue_size = min_size; }
 
   // -- Serial Execution --
 

@@ -308,11 +308,10 @@ public:
   /// @param partial Partial solution
   /// @param solution Current solution
   /// @param min_size Minimum size of the subproblems
-  /// @param also_max Whether to also consider min_size as the maximum size of the subproblems
   /// @return The subproblems
   /// @note The current solution after the initial exploration is written to the solution parameter
   [[nodiscard]] std::vector<PartialSolution>
-    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size, bool also_max) noexcept;
+    Divide(const PartialSolution &partial, Solution &solution, std::size_t min_size) noexcept;
 
   /// @brief Returns whether the first solution is better than the second one
   /// @param s1 First solution
