@@ -112,7 +112,7 @@ std::vector<PartialSolution>
 {
   // -- Constants --
 
-  auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
+  const auto min_queue_size = std::max(static_cast<std::size_t>(std::pow(_matrix.size() - partial.path.size(), 2)), min_size);
 
   // -- Serial Execution --
 

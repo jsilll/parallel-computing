@@ -71,7 +71,7 @@ private:
     auto solution = tsp::Solution(_max, {});
 
     // Divide the problem into subproblems
-    const auto min_size = static_cast<std::size_t>(std::pow(_solver.size(), 4));
+    const auto min_size = static_cast<std::size_t>(std::pow(_solver.nodes(), 4));
     const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, min_size);
 
     if (!subproblems.empty()) {
