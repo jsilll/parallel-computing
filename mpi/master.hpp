@@ -95,6 +95,12 @@ private:
 
       // Dynamically delegate the remaining subproblems to whoever becomes available
       while (current < subproblems.size()) {
+
+        if(subproblems[current].bound >= solution.cost){ // prune the subproblem
+          current++;
+          continue;
+        }
+
         // Wait for a slave to be available
         const auto msg = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::MsgType::Solution).ToSolutionMsg();
 

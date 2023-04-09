@@ -137,6 +137,13 @@ std::vector<PartialSolution>
         current.path.push_back(0);
         solution = { cost, std::move(current.path) };
       }
+      else {
+            // We need to handle this special case because in the parallel algorithm
+            // the solutions may not come in the same order as in the sequential one
+            current.path.push_back(0);
+            auto candidate = Solution(cost, std::move(current.path));
+            if (IsBetter(candidate, solution)) { solution = std::move(candidate); }
+      }
     } else {
       // Expand the node by considering all unvisited neighbors
       for (const auto &edge : _adj[current.path.back()]) {
