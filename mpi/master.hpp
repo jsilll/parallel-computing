@@ -95,12 +95,6 @@ private:
 
       // Dynamically delegate the remaining subproblems to whoever becomes available
       while (current < subproblems.size()) {
-
-        if(subproblems[current].bound >= solution.cost){ // prune the subproblem
-          current++;
-          continue;
-        }
-
         // Wait for a slave to be available
         const auto msg = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::MsgType::Solution).ToSolutionMsg();
 
@@ -108,6 +102,9 @@ private:
 
         // Update the solution
         if (_solver.IsBetter(nsolution, solution)) { solution = std::move(nsolution); }
+
+        // Prune the subproblem if it is not worth exploring
+        while (current < subproblems.size() && subproblems[current].bound >= solution.cost) { ++current; }
 
         // If the slave is done, send it a new subproblem
         proto::Send(msg.author(), { solution, subproblems[current++], false });
