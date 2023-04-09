@@ -37,7 +37,7 @@
 
 \maketitle
 \begin{abstract}
-	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP) using a hybrid approach that combines Message Passing Interface \cite{mpi} (MPI) for distributed computing and OpenMP \cite{openmp} for thread-level parallelism that is capable of leveraging high-performance computing clusters. We also analyze the performance of the implementation on various cluster configurations, including different number of processors and problem sizes. Our experimental results demonstrate speedups of up to 40x and a significant scalability of the proposed algorithm.
+	This report presents a branch and bound \cite{bnb} parallel implementation for solving the Traveling Salesman Problem \cite{tsp} (TSP) using a hybrid approach that combines Message Passing Interface \cite{mpi} (MPI) for distributed computing and OpenMP \cite{openmp} for thread-level parallelism that is capable of leveraging high-performance computing clusters. We also analyze the performance of the implementation on various cluster configurations, including different number of processors and problem sizes. Our experimental results demonstrate speedups of up to 38x and a significant scalability of the proposed algorithm.
 \end{abstract}
 \pagebreak
 
@@ -65,7 +65,7 @@ The proposed algorithm employs a master-slave scheme where the master process is
 
 Firstly, the master starts by dividing the search space into $S$ sub-problems and delegating a first sub-problem to each slave. Once a slave finishes, the master compares the received solution with its current best solution and, if necessary, updates it. If there are still unassigned sub-problems, the master assigns the next one to the slave that has just finished. Finally, once all the sub-problems have been delegated, the master waits for any remaining slaves to finish their work and sends a termination signal to all of them.
 
-As mentioned in section \ref{sec:shared}, this scheduling policy is similar to the one used in the shared memory implementation. Instead of assigning batches of sub-problems to each processor at the beginning of the algorithm, the master assigns one sub-problem to each slave at a time. With this dynamic approach, the workload is evenly distributed among the slaves, reducing the amount of idle time spent by any given slave.
+As mentioned in section \ref{sec:shared}, this scheduling policy is similar to the one used in the shared memory implementation. Instead of assigning batches of sub-problems to each processor at the beginning of the algorithm, the master assigns one sub-problem to each slave at a time. With this dynamic approach the workload is evenly distributed among the slaves, reducing the amount of idle time spent by any given slave.
 
 Contrary to the shared memory implementation, we opted for a coarse-grained approach to communication. Instead of each slave sending its current best solution to the master periodically, the master will only receive solutions from the slaves once they finish solving their sub-problem. This approach is beneficial since it reduces the amount of communication between the master and the slaves, which, in a message passing environment, is much more costly than in a shared memory environment. This makes the algorithm extremely scalable since it mitigates the communication overhead as the number of processors increases. For systems with an extreme number of processors, this approach can be further improved by using multiple master nodes, allowing the algorithm to scale to an almost unlimited number of processors.
 
@@ -77,7 +77,7 @@ Finally, in the case of a cluster with only one processor, the algorithm will si
 
 \subsection{Subdivision Impact on Performance}
 
-The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. For the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse-grained communication, since, with smaller sub-problems, the slaves would be able to update their current best solution more frequently and thus reducing the amount of wasted computation time.
+The parameter $S$ is the number of subdivisions of the search space. In the shared memory implementation, we found that the best performance was achieved when $S=|V|^2$. For the message passing implementation, we anticipated that a higher subdivision would be necessary to compensate for the coarse-grained communication, since, with a higher subdivision, the slaves would be able to update their current best solution more frequently and thus reducing the amount of wasted computation time.
 
 However, having a higher subdivision also has its drawbacks. The higher the subdivision, the more sub-problems the master has to send to the slaves which increases the communication overhead. Furthermore, the higher the subdivision, the more sub-problems the master has to initially expand and keep track of, which not only increases the initial sequential work that has to be done, but also increases the memory footprint of the algorithm for the master process.
 
@@ -136,7 +136,9 @@ Finally, we present a table with the achieved speedups for the $S=|V|^4$ case ra
 \end{table}
 
 \section{Conclusion}
-Our results show that the TSP can be successfully parallelized using a branch and bound approach with a message passing. The algorithm scales reasonably well with the increase in the number of processors in the cluster and achieves significant speedups. As we anticipated, the amount of subdivisions of the search space has a significant impact on the performance of the algorithm. The fact that the best performance is achieved when $S=|V|^4$ is in line with our expectations since, contrary to the shared memory implementation, the slaves do not have access to a global shared solution variable and, the way compensate for this is by having a higher subdivision value. Future work could further explore the effect of $S$ and possibly make this value depend on more complex graph's characteristics. Furthermore, the algorithm could be extended to support multiple masters which would improve its scalability even further.
+Our results show that the TSP can be successfully parallelized using a branch and bound approach that utilizes message passing. The algorithm scales reasonably well with the increase in the number of processors in the cluster and achieves significant speedups. As we anticipated, the amount of subdivisions of the search space has a significant impact on the performance of the algorithm. The fact that the best performance is achieved when $S=|V|^4$ is in line with our expectations since, contrary to the shared memory implementation, the slaves do not have access to a global shared solution variable and, the way compensate for this is by increasing the subdivision value. 
+
+Future work could further explore the effect of $S$ and possibly make this value depend on other graph properties such as the number of edges and its density. Furthermore, the algorithm could be extended to support multiple masters which would improve its scalability even further.
 \pagebreak
 
 \bibliographystyle{IEEEtran}

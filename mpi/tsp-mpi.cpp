@@ -107,9 +107,8 @@ void Solver::Solve(const PartialSolution &partial, Solution &solution) noexcept
   }
 }// namespace tsp
 
-std::vector<PartialSolution> Solver::Divide(const PartialSolution &partial,
-  Solution &solution,
-  const std::size_t min_size) noexcept
+std::vector<PartialSolution>
+  Solver::Divide(const PartialSolution &partial, Solution &solution, const std::size_t min_size) noexcept
 {
   // -- Constants --
 
