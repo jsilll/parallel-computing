@@ -74,6 +74,7 @@ private:
     const auto min_size = static_cast<std::size_t>(std::pow(_solver.nodes(), 4));
     const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, min_size);
 
+    std::vector<bool> done(_world_size, false);
     if (!subproblems.empty()) {
 #ifdef DEBUG
       std::cerr << "[M] Distributing the subproblems\n";
@@ -106,13 +107,20 @@ private:
         // Prune the subproblem if it is not worth exploring
         while (current < subproblems.size() && subproblems[current].bound >= solution.cost) { ++current; }
 
+
         // If the slave is done, send it a new subproblem
-        proto::Send(msg.author(), { solution, subproblems[current++], false });
+        if(current < subproblems.size()) {
+          proto::Send(msg.author(), { solution, subproblems[current++], false });
+        } else {
+          // Otherwise, tell it to stop
+          done[msg.author()] = true;
+          proto::Send(msg.author(), { tsp::Solution{}, tsp::PartialSolution{}, true });
+        }
       }
 
       // Get remaining solutions from slaves
       for (int slave = 0; slave < _world_size; ++slave) {
-        if (slave != _world_rank) {
+        if (slave != _world_rank && !done[slave]) {
           // Wait for the slave to finish
           const auto msg = proto::ReceiveOrThrow(slave, proto::MsgType::Solution).ToSolutionMsg();
 
@@ -133,7 +141,7 @@ private:
 #endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) { proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
+      if (slave != _world_rank && !done[slave]) { proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
     }
 
     return solution;
