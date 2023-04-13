@@ -110,15 +110,16 @@ private:
 
         // If the slave is done, send it a new subproblem
         if (current < subproblems.size()) {
-          last = msg.author();
-          proto::Send(msg.author(), { solution, subproblems[current++], false });
+          proto::Send(last = msg.author(), { solution, subproblems[current++], false });
         }
       }
 
       // Get remaining solutions from slaves
       for (int slave = 0; slave < _world_size; ++slave) {
         if (slave != _world_rank and slave != last) {
+#ifdef DEBUG
           std::cerr << "[M] Waiting for slave " + std::to_string(slave) + " to finish\n";
+#endif
 
           // Wait for the slave to finish
           const auto msg = proto::ReceiveOrThrow(slave, proto::MsgType::Solution).ToSolutionMsg();
@@ -135,11 +136,12 @@ private:
 #endif
     }
 
+#ifdef DEBUG
     std::cerr << "[M] Joining all slaves\n";
+#endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) { 
-        proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
+      if (slave != _world_rank) { proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
     }
 
     return solution;
