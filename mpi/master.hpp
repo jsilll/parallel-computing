@@ -110,7 +110,7 @@ private:
 
         // If the slave is done, send it a new subproblem
         if (current < subproblems.size()) {
-          last = msg.author();
+          if (current == subproblems.size() - 1) { last = msg.author(); }
           proto::Send(msg.author(), { solution, subproblems[current++], false });
         }
       }
