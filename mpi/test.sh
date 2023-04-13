@@ -1,9 +1,16 @@
 output=/tmp/tsp.out
 
+processes = 2 4 8 16 32 64
+
+for p in $processes; do
+    rm -f ../benchmarks/mpi/$p.csv
+    touch ../benchmarks/mpi/$p.csv
+done
+
 for file in ../tests/input/*.in; do 
     bname=$(basename $file)
     max=$(echo $bname | cut -d'-' -f2 | cut -d'.' -f1)
-    for p in 2 4 8 16 32 64; do
+    for p in $processes; do
         echo -e "\033[34mTesting $file with $p processes:\033[0m"
 
         srun -n $p ./tsp-mpi $file $max 2>> ../benchmarks/mpi/$p.csv > $output
@@ -18,3 +25,4 @@ for file in ../tests/input/*.in; do
         fi
     done
 done 
+
