@@ -74,6 +74,7 @@ private:
     const auto min_size = static_cast<std::size_t>(std::pow(_solver.nodes(), 4));
     const auto subproblems = _solver.Divide({ _solver.lower_bound(), 0, { 0 }, { 1 } }, solution, min_size);
 
+    int last{ 0 };
     if (!subproblems.empty()) {
 #ifdef DEBUG
       std::cerr << "[M] Distributing the subproblems\n";
@@ -92,12 +93,11 @@ private:
         }
       }
 
-      int last{ 0 };
-
       // Dynamically delegate the remaining subproblems to whoever becomes available
       while (current < subproblems.size()) {
         // Wait for a slave to be available
         const auto msg = proto::ReceiveOrThrow(MPI_ANY_SOURCE, proto::MsgType::Solution).ToSolutionMsg();
+        last = msg.author();
 
         auto nsolution = msg.DeserializeSolution();
 
@@ -109,7 +109,10 @@ private:
 
         // If the slave is done, send it a new subproblem
         if (current < subproblems.size()) {
-          proto::Send(last = msg.author(), { solution, subproblems[current++], false });
+          proto::Send(msg.author(), { solution, subproblems[current++], false });
+        } else {
+          // Otherwise, send it a termination message
+          proto::Send(msg.author(), { tsp::Solution{}, tsp::PartialSolution{}, true });
         }
       }
 
@@ -140,7 +143,9 @@ private:
 #endif
 
     for (int slave = 0; slave < _world_size; ++slave) {
-      if (slave != _world_rank) { proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true }); }
+      if (slave != _world_rank and slave != last) {
+        proto::Send(slave, { tsp::Solution{}, tsp::PartialSolution{}, true });
+      }
     }
 
     return solution;
