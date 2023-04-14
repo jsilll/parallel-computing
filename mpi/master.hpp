@@ -83,7 +83,6 @@ private:
       int current{ 0 };
 
       // Distribute the initial set of subproblems
-      // TODO: change this to a broadcast
       for (int slave = 0; slave < _world_size; ++slave) {
         if (slave != _world_rank) {
 #ifdef DEBUG

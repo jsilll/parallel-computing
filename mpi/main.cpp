@@ -78,7 +78,7 @@ int main(const int argc, const char *argv[])
   try {
     Exec(argc, argv);
   } catch (const std::exception &e) {
-    int world_rank{};
+    int world_rank{ 0 };
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     if (world_rank == MASTER_RANK) { std::cerr << e.what() << "\n"; }
     MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
